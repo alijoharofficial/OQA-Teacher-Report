@@ -1,0 +1,75 @@
+'use client';
+
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
+import { useEffect } from 'react';
+import { ringTone } from '@/lib/report';
+
+const toneColor = {
+  success: 'var(--success)',
+  warning: 'var(--warning)',
+  danger: 'var(--danger)',
+  muted: 'var(--locked)',
+};
+
+/** Animated circular score. Counts up on load and tweens on every change. */
+export function ScoreRing({ value, label }: { value: number | null; label?: string }) {
+  const reduce = useReducedMotion();
+  const size = 160;
+  const stroke = 12;
+  const r = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * r;
+  const mv = useMotionValue(0);
+  const offset = useTransform(mv, (v) => circumference * (1 - Math.max(0, Math.min(5, v)) / 5));
+  const text = useTransform(mv, (v) => v.toFixed(2));
+  const tone = ringTone(value);
+
+  useEffect(() => {
+    const target = value ?? 0;
+    if (reduce) {
+      mv.set(target);
+      return;
+    }
+    const controls = animate(mv, target, { duration: 0.9, ease: [0.22, 1, 0.36, 1] });
+    return () => controls.stop();
+  }, [value, reduce, mv]);
+
+  return (
+    <div className="flex flex-col items-center">
+      <div
+        className="relative"
+        style={{ width: size, height: size }}
+        role="img"
+        aria-label={value === null ? 'This session is not scored' : `Session score ${value.toFixed(2)} out of 5${label ? `, ${label}` : ''}`}
+      >
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--bg-soft)" strokeWidth={stroke} />
+          <motion.circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke={toneColor[tone]}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            style={{ strokeDashoffset: offset }}
+            className="transition-[stroke] duration-500"
+          />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center" aria-hidden>
+          {value === null ? (
+            <span className="font-serif text-3xl font-semibold text-muted">N/A</span>
+          ) : (
+            <>
+              <motion.span className="font-serif text-[40px] font-semibold leading-none tabular-nums text-ink">
+                {text}
+              </motion.span>
+              <span className="mt-1 text-sm text-muted">out of 5</span>
+            </>
+          )}
+        </div>
+      </div>
+      {label ? <p className="mt-3 max-w-[12rem] text-center text-xs font-medium text-warn-ink">{label}</p> : null}
+    </div>
+  );
+}
