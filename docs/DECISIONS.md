@@ -2,6 +2,11 @@
 
 The repository was empty, so there was no existing portal code to copy design tokens or components from.
 
+## Layout
+- No tabs: the lesson record and "What the system noticed" are the most important parts, so they sit on the page in that order, followed by the class timeline. (The brief asked for 3 tabs; changed after review feedback.)
+- A compact session strip at the top holds attendance (editable) next to the locked facts: your time in class, the student's, time together and paid status.
+- The score panel sits in a right-hand column that stays in view on desktop (above the lesson on phones), with one-line component bars and month stats as rows.
+
 ## Design
 - Tokens are the brief's fallbacks, defined once as CSS variables in `app/globals.css` (Tailwind v4 `@theme`). Swap the values there to match the real portal.
 - `--accent` is a placeholder navy blue (`#1F4FA8`) because the brief only says "existing portal primary/blue".

@@ -30,7 +30,7 @@ export function ReportHeader({ now, actions }: { now: number; actions: HeaderAct
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-page/90 backdrop-blur supports-[backdrop-filter]:bg-page/75">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:py-4">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6 sm:py-4">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium uppercase tracking-wide text-muted">Lesson report</p>
           <h1 className="truncate font-serif text-lg font-semibold leading-tight sm:text-2xl">

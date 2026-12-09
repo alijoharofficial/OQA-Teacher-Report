@@ -18,39 +18,36 @@ import {
 } from '@/lib/report';
 import { EditableField, ReasonPicker, ReviewChip } from './EditableField';
 import { useReport, type BookWhich } from './ReportContext';
-import { Card } from './Card';
 
+/** One-line progress: "Lesson 3 of 19", slim bar, status. */
 function ProgressRow({ book }: { book: BookRecord }) {
   const def = books[book.kind];
   const p = book.progress;
   const word = book.kind === 'quran' ? 'Surah' : def.unitWord;
   return (
-    <div className="mt-4 rounded-xl bg-soft px-3.5 py-3">
-      <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="font-medium text-ink">
-          {word} {p.current} of {p.total}
-          {book.kind === 'quran' ? <span className="font-normal text-muted"> in this level</span> : null}
-        </span>
-        {p.daysBehind > 0 ? (
-          <Chip tone="danger" size="sm" icon="clock">
-            Behind by {p.daysBehind} days
-          </Chip>
-        ) : (
-          <Chip tone="success" size="sm" icon="check">
-            On track
-          </Chip>
-        )}
-      </div>
-      <div
-        className="mt-2 h-2 overflow-hidden rounded-full bg-card"
+    <div className="flex items-center gap-3 border-t border-line px-4 py-2.5 sm:px-5">
+      <span className="shrink-0 text-xs font-medium text-ink">
+        {word} {p.current} of {p.total}
+      </span>
+      <span
+        className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-soft"
         role="progressbar"
         aria-label={`${def.title} progress`}
         aria-valuemin={0}
         aria-valuemax={p.total}
         aria-valuenow={p.current}
       >
-        <div className="h-full rounded-full bg-accent" style={{ width: `${(p.current / p.total) * 100}%` }} />
-      </div>
+        <span className="block h-full rounded-full bg-accent" style={{ width: `${(p.current / p.total) * 100}%` }} />
+      </span>
+      {p.daysBehind > 0 ? (
+        <Chip tone="danger" size="sm">
+          Behind {p.daysBehind} days
+        </Chip>
+      ) : (
+        <Chip tone="success" size="sm">
+          On track
+        </Chip>
+      )}
     </div>
   );
 }
@@ -74,153 +71,163 @@ export function BookCard({ which }: { which: BookWhich }) {
   const sys = book.system;
   const prefix = which === 'main' ? 'Main book' : 'Add-on';
   const log = book.log;
+  const taughtEdited = which === 'addon' && taught !== s.addonBook.taughtSystem;
 
   return (
-    <Card
-      title={which === 'main' ? 'Main book' : 'Add-on book'}
-      action={
-        <Tooltip align="end" label="Book is locked" content="Set by your student's study plan">
-          <Chip tone="locked" icon="lock">
+    <section className="flex flex-col rounded-card border border-line bg-card shadow-card">
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pt-4 sm:px-5">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+            {which === 'main' ? 'Main book' : 'Add-on book'}
+          </p>
+          <h3 className="flex items-center gap-1.5 truncate font-serif text-base font-semibold text-ink">
             {def.title}
-          </Chip>
-        </Tooltip>
-      }
-    >
-      {which === 'addon' ? (
-        <EditableField
-          id="addon-taught"
-          label="Taught today?"
-          state={taught !== s.addonBook.taughtSystem ? 'edited' : 'auto'}
-          systemText={s.addonBook.taughtSystem ? 'Yes' : 'No'}
-          onUndo={() => undo('taught')}
-          pulse={pulse('taught')}
-          className="-mx-3 -mt-3"
-        >
-          <Toggle
-            checked={taught}
-            label="Add-on taught today"
-            disabled={readOnly}
-            onChange={(v) => patch({ taught: v })}
-          />
-          {!taught && s.addonBook.scheduledToday && scoringConfig.curriculum.addonRequiredEveryClass ? (
-            <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-danger">
-              <Icon name="alert" size={13} /> It was scheduled today, so skipping it costs 1 point in Curriculum.
-            </p>
-          ) : null}
-        </EditableField>
-      ) : null}
-
-      {taught ? (
-        <div className="-mx-3 grid gap-1">
-          <EditableField
-            id={`${which}-unit`}
-            label={def.unitWord}
-            state={r.unitEdited ? 'edited' : 'auto'}
-            systemText={unitLabel(book.kind, sys.unit)}
-            onUndo={() => undo('unit')}
-            pulse={pulse('unit')}
-            reason={
-              r.needsUnitReason && !readOnly ? (
-                <ReasonPicker<LessonReason>
-                  field={`${which}-unit`}
-                  label={`Why a different ${def.unitWord.toLowerCase()}?`}
-                  value={edit?.unitReason}
-                  options={lessonReasonLabels}
-                  onChange={(v) => patch({ unitReason: v })}
-                />
-              ) : null
-            }
-          >
-            <Select
-              aria-label={`${prefix} ${def.unitWord.toLowerCase()}`}
-              value={pos.unit}
-              disabled={readOnly}
-              onChange={(e) => patch({ unit: Number(e.target.value) })}
-            >
-              {def.units.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {unitLabel(book.kind, u.id)}
-                </option>
-              ))}
-            </Select>
-          </EditableField>
-
-          <EditableField
-            id={`${which}-range`}
-            label={`${def.rangeWord} from → to`}
-            state={r.rangeEdited ? 'edited' : 'auto'}
-            systemText={`${sys.from} → ${sys.to}`}
-            onUndo={() => undo('range')}
-            pulse={pulse('from') ?? pulse('to')}
-            reason={
-              r.needsRangeReason && !readOnly ? (
-                <ReasonPicker<LessonReason>
-                  field={`${which}-range`}
-                  label={`That's more than ${scoringConfig.curriculum.rangeReasonThreshold} away from the system. Why?`}
-                  value={edit?.rangeReason}
-                  options={lessonReasonLabels}
-                  onChange={(v) => patch({ rangeReason: v })}
-                />
-              ) : null
-            }
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <Stepper
-                label={`${prefix} ${def.rangeWord.toLowerCase()} from`}
-                value={pos.from}
-                min={lo}
-                max={hi}
-                disabled={readOnly}
-                onChange={(n) => patch(n > pos.to ? { from: n, to: n } : { from: n })}
-              />
-              <Icon name="chevronDown" size={16} className="-rotate-90 text-muted" />
-              <Stepper
-                label={`${prefix} ${def.rangeWord.toLowerCase()} to`}
-                value={pos.to}
-                min={lo}
-                max={hi}
-                disabled={readOnly}
-                onChange={(n) => patch(n < pos.from ? { from: n, to: n } : { to: n })}
-              />
-            </div>
-          </EditableField>
-
-          <EditableField
-            id={`${which}-stopped`}
-            label={`Stopped at (${def.pointWord})`}
-            state={r.stoppedEdited ? 'edited' : 'auto'}
-            systemText={String(sys.stoppedAt)}
-            onUndo={() => undo('stoppedAt')}
-            pulse={pulse('stoppedAt')}
-          >
-            <Stepper
-              label={`${prefix} stopped at ${def.pointWord}`}
-              value={pos.stoppedAt}
-              min={lo}
-              max={hi}
-              disabled={readOnly}
-              onChange={(n) => patch({ stoppedAt: n })}
-            />
-          </EditableField>
-
-          {r.review ? (
-            <div className="px-3 pt-1">
-              <ReviewChip
-                review={r.review}
-                text={
-                  r.review === 'mismatch' && log
-                    ? `Book record shows ${def.unitWord} ${log.unit}, ${def.rangeWord.toLowerCase()} ${log.from}–${log.to}. A monitor will check`
-                    : undefined
-                }
-              />
-            </div>
-          ) : null}
+            <Tooltip label="Book is locked" content="Set by your student's study plan">
+              <Icon name="lock" size={13} className="text-locked" />
+            </Tooltip>
+          </h3>
         </div>
-      ) : (
-        <p className="mt-3 rounded-xl bg-soft px-3.5 py-3 text-sm text-muted">Not taught today. Nothing to record.</p>
-      )}
+        {which === 'addon' ? (
+          <div className="flex items-center gap-2">
+            {taughtEdited ? (
+              <button
+                type="button"
+                onClick={() => undo('taught')}
+                className="text-xs font-medium text-accent hover:underline"
+                disabled={readOnly}
+              >
+                Undo
+              </button>
+            ) : null}
+            <span className="text-xs text-muted">Taught today?</span>
+            <Toggle checked={taught} label="Add-on taught today" disabled={readOnly} onChange={(v) => patch({ taught: v })} />
+          </div>
+        ) : null}
+      </header>
+
+      <div className="flex-1 px-4 pb-3 pt-2 sm:px-5">
+        {taught ? (
+          <div className="-mx-2.5 grid gap-0.5 sm:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(13rem,1fr)_auto_auto]">
+            <EditableField
+              className="sm:col-span-2 xl:col-span-1"
+              id={`${which}-unit`}
+              label={def.unitWord}
+              state={r.unitEdited ? 'edited' : 'auto'}
+              systemText={unitLabel(book.kind, sys.unit)}
+              onUndo={() => undo('unit')}
+              pulse={pulse('unit')}
+              reason={
+                r.needsUnitReason && !readOnly ? (
+                  <ReasonPicker<LessonReason>
+                    field={`${which}-unit`}
+                    label={`Why a different ${def.unitWord.toLowerCase()}?`}
+                    value={edit?.unitReason}
+                    options={lessonReasonLabels}
+                    onChange={(v) => patch({ unitReason: v })}
+                  />
+                ) : null
+              }
+            >
+              <Select
+                aria-label={`${prefix} ${def.unitWord.toLowerCase()}`}
+                value={pos.unit}
+                disabled={readOnly}
+                onChange={(e) => patch({ unit: Number(e.target.value) })}
+              >
+                {def.units.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {unitLabel(book.kind, u.id)}
+                  </option>
+                ))}
+              </Select>
+            </EditableField>
+
+              <EditableField
+                id={`${which}-range`}
+                label={`${def.rangeWord} from → to`}
+                state={r.rangeEdited ? 'edited' : 'auto'}
+                systemText={`${sys.from} → ${sys.to}`}
+                onUndo={() => undo('range')}
+                pulse={pulse('from') ?? pulse('to')}
+                reason={
+                  r.needsRangeReason && !readOnly ? (
+                    <ReasonPicker<LessonReason>
+                      field={`${which}-range`}
+                      label={`More than ${scoringConfig.curriculum.rangeReasonThreshold} away from the system. Why?`}
+                      value={edit?.rangeReason}
+                      options={lessonReasonLabels}
+                      onChange={(v) => patch({ rangeReason: v })}
+                    />
+                  ) : null
+                }
+              >
+                <div className="flex items-center gap-1.5">
+                  <Stepper
+                    label={`${prefix} ${def.rangeWord.toLowerCase()} from`}
+                    value={pos.from}
+                    min={lo}
+                    max={hi}
+                    disabled={readOnly}
+                    onChange={(n) => patch(n > pos.to ? { from: n, to: n } : { from: n })}
+                  />
+                  <span className="text-muted" aria-hidden>
+                    →
+                  </span>
+                  <Stepper
+                    label={`${prefix} ${def.rangeWord.toLowerCase()} to`}
+                    value={pos.to}
+                    min={lo}
+                    max={hi}
+                    disabled={readOnly}
+                    onChange={(n) => patch(n < pos.from ? { from: n, to: n } : { to: n })}
+                  />
+                </div>
+              </EditableField>
+
+              <EditableField
+                id={`${which}-stopped`}
+                label="Stopped at"
+                state={r.stoppedEdited ? 'edited' : 'auto'}
+                systemText={String(sys.stoppedAt)}
+                onUndo={() => undo('stoppedAt')}
+                pulse={pulse('stoppedAt')}
+              >
+                <Stepper
+                  label={`${prefix} stopped at ${def.pointWord}`}
+                  value={pos.stoppedAt}
+                  min={lo}
+                  max={hi}
+                  disabled={readOnly}
+                  onChange={(n) => patch({ stoppedAt: n })}
+                />
+              </EditableField>
+
+            {r.review ? (
+              <div className="px-2.5 pb-1 sm:col-span-2 xl:col-span-3">
+                <ReviewChip
+                  review={r.review}
+                  text={
+                    r.review === 'mismatch' && log
+                      ? `Book record shows ${def.unitWord} ${log.unit}, ${def.rangeWord.toLowerCase()} ${log.from}–${log.to}. A monitor will check`
+                      : undefined
+                  }
+                />
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="mt-1 rounded-lg bg-soft px-3 py-2.5 text-[13px] text-muted">
+            Not taught today, nothing to record.
+            {s.addonBook.scheduledToday && scoringConfig.curriculum.addonRequiredEveryClass ? (
+              <span className="mt-1 flex items-center gap-1.5 font-medium text-danger">
+                <Icon name="alert" size={13} /> It was scheduled today: −1 Curriculum.
+              </span>
+            ) : null}
+          </div>
+        )}
+      </div>
 
       <ProgressRow book={book} />
-    </Card>
+    </section>
   );
 }

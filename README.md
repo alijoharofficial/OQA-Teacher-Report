@@ -42,9 +42,9 @@ lib/data/
   getSessionReport.ts   single data-access function (swap for the real API)
   mockSessions.ts       6 typed scenarios
 components/ui/       Button, Chip, Modal (dialog + drawer), Tooltip, Toast, Tabs, Select/Stepper/Toggle/TextArea, Icon
-components/report/   ReportPage, ReportHeader, DeadlineChip, ScoreHero, ScoreRing, ComponentBars,
-                     MonthStatChips, ReportTabs, ClassTab, ClassTimeline, AttendanceField, LessonTab,
-                     BookCard, EditableField, SignalList, DisputeModal, ScoringRulesModal,
+components/report/   ReportPage, ReportHeader, DeadlineChip, SessionStrip, AttendanceField, ScoreHero,
+                     ScoreRing, ComponentBars, MonthStatChips, LessonSection, BookCard, EditableField,
+                     SignalList, ClassTimeline, DisputeModal, ScoringRulesModal,
                      InstructionsDrawer, RaiseConcernModal, SubmitConfirmModal, Celebration, ScenarioSwitcher
 ```
 

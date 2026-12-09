@@ -10,7 +10,7 @@ import type {
   Session,
 } from './types';
 
-/** Statuses where no lesson took place, so the Lesson tab is empty. */
+/** Statuses where no lesson took place, so there is no lesson to record. */
 export const noLessonStatuses: ReadonlySet<AttendanceStatus> = new Set([
   'student_noshow',
   'student_declined',

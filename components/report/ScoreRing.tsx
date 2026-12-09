@@ -12,10 +12,10 @@ const toneColor = {
 };
 
 /** Animated circular score. Counts up on load and tweens on every change. */
-export function ScoreRing({ value, label }: { value: number | null; label?: string }) {
+export function ScoreRing({ value, label, size = 160 }: { value: number | null; label?: string; size?: number }) {
   const reduce = useReducedMotion();
-  const size = 160;
-  const stroke = 12;
+  const stroke = size < 140 ? 10 : 12;
+  const big = size >= 140;
   const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
   const mv = useMotionValue(0);
@@ -58,18 +58,18 @@ export function ScoreRing({ value, label }: { value: number | null; label?: stri
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center" aria-hidden>
           {value === null ? (
-            <span className="font-serif text-3xl font-semibold text-muted">N/A</span>
+            <span className="font-serif text-2xl font-semibold text-muted">N/A</span>
           ) : (
             <>
-              <motion.span className="font-serif text-[40px] font-semibold leading-none tabular-nums text-ink">
+              <motion.span className={`font-serif font-semibold leading-none tabular-nums text-ink ${big ? 'text-[40px]' : 'text-[30px]'}`}>
                 {text}
               </motion.span>
-              <span className="mt-1 text-sm text-muted">out of 5</span>
+              <span className="mt-1 text-xs text-muted">out of 5</span>
             </>
           )}
         </div>
       </div>
-      {label ? <p className="mt-3 max-w-[12rem] text-center text-xs font-medium text-warn-ink">{label}</p> : null}
+      {label ? <p className="mt-2 max-w-[12rem] text-center text-xs font-medium text-warn-ink">{label}</p> : null}
     </div>
   );
 }

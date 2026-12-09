@@ -6,6 +6,7 @@ import { Icon, type IconName } from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
 import { componentLabels, deriveSignals, scoringConfig, type SignalId } from '@/lib/report';
 import { signed } from '@/lib/report/time';
+import { SectionHeading } from './Card';
 import { useReport } from './ReportContext';
 import type { SignalRowData } from '@/lib/report/signals';
 
@@ -34,24 +35,29 @@ function SignalRow({ row, index, onDispute }: { row: SignalRowData; index: numbe
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: reduce ? 0 : index * 0.04, duration: 0.25 }}
       className={cn(
-        'flex flex-wrap items-center gap-x-3 gap-y-2 border-l-4 px-4 py-3.5 sm:flex-nowrap',
+        'flex flex-wrap items-center gap-x-3 gap-y-2 border-l-[3px] px-4 py-2.5 sm:flex-nowrap',
         deducts ? 'border-l-danger/60 bg-danger-soft/30' : 'border-l-transparent',
       )}
     >
       <span
         className={cn(
-          'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
+          'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
           deducts ? 'bg-danger-soft text-danger' : 'bg-soft text-muted',
         )}
       >
-        <Icon name={icons[row.id]} size={17} />
+        <Icon name={icons[row.id]} size={15} />
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium text-ink">{row.label}</span>
-        <span className="block text-sm text-muted">{row.value}</span>
+      <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-3">
+        <span className="text-sm font-medium text-ink sm:w-52 sm:shrink-0">{row.label}</span>
+        <span className="text-sm tabular-nums text-muted">{row.value}</span>
       </span>
 
-      <span className="flex w-full flex-wrap items-center gap-2 pl-12 sm:w-auto sm:justify-end sm:pl-0">
+      <span
+        className={cn(
+          'flex flex-wrap items-center gap-2',
+          row.disputable || row.disputed ? 'w-full pl-11 sm:ml-auto sm:w-auto sm:justify-end sm:pl-0' : 'ml-auto justify-end',
+        )}
+      >
         {row.note ? (
           <Chip tone="neutral">{row.note}</Chip>
         ) : deducts ? (
@@ -83,7 +89,7 @@ function SignalRow({ row, index, onDispute }: { row: SignalRowData; index: numbe
           <button
             type="button"
             onClick={() => onDispute(row)}
-            className="inline-flex h-9 items-center rounded-full border border-line-strong px-3 text-xs font-medium text-ink transition hover:-translate-y-px hover:bg-soft"
+            className="inline-flex h-8 items-center rounded-full border border-line-strong px-3 text-xs font-medium text-ink transition hover:-translate-y-px hover:bg-soft"
           >
             This isn&apos;t right
           </button>
@@ -96,35 +102,43 @@ function SignalRow({ row, index, onDispute }: { row: SignalRowData; index: numbe
 export function SignalList({ onDispute }: { onDispute: (row: SignalRowData) => void }) {
   const { state, score } = useReport();
   const rows = deriveSignals(state.session, score, state.disputes, scoringConfig);
-
-  if (!rows.length)
-    return (
-      <div className="flex flex-col items-center rounded-card border border-dashed border-line-strong bg-card px-6 py-12 text-center">
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-soft text-muted">
-          <Icon name="checkCircle" size={26} />
-        </span>
-        <p className="mt-4 font-serif text-lg font-semibold">Nothing to check here</p>
-        <p className="mt-1 max-w-sm text-sm text-muted">
-          No lesson was held, so teaching signals don&apos;t count today.
-        </p>
-      </div>
-    );
+  const deducting = rows.filter((r) => r.impact < 0);
 
   return (
-    <section className="overflow-hidden rounded-card border border-line bg-card shadow-card" aria-labelledby="signals-heading">
-      <div className="border-b border-line px-4 py-4 sm:px-5">
-        <h3 id="signals-heading" className="font-serif text-lg font-semibold">
-          What the system noticed
-        </h3>
-        <p className="mt-0.5 text-sm text-muted">
-          Biggest impact first. If something is wrong, tell us. The deduction stays until a monitor decides.
-        </p>
-      </div>
-      <ul className="divide-y divide-line">
-        {rows.map((row, i) => (
-          <SignalRow key={row.id} row={row} index={i} onDispute={onDispute} />
-        ))}
-      </ul>
+    <section aria-labelledby="signals-heading">
+      <SectionHeading
+        id="signals-heading"
+        title="What the system noticed"
+        subtitle="Biggest impact first. If something is wrong, tell us. Deductions stay until a monitor decides."
+        meta={
+          rows.length ? (
+            deducting.length ? (
+              <span className="font-medium text-danger">
+                {deducting.length} deduction{deducting.length > 1 ? 's' : ''}
+              </span>
+            ) : (
+              <span className="font-medium text-success">No deductions</span>
+            )
+          ) : null
+        }
+      />
+      {rows.length ? (
+        <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-card shadow-card">
+          {rows.map((row, i) => (
+            <SignalRow key={row.id} row={row} index={i} onDispute={onDispute} />
+          ))}
+        </ul>
+      ) : (
+        <div className="flex items-center gap-4 rounded-card border border-dashed border-line-strong bg-card px-5 py-5">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-soft text-muted">
+            <Icon name="checkCircle" size={20} />
+          </span>
+          <div>
+            <p className="font-medium text-ink">Nothing to check here</p>
+            <p className="text-sm text-muted">No lesson was held, so teaching signals don&apos;t count today.</p>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

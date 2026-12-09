@@ -64,7 +64,7 @@ export function EditableField({
       id={`field-${id}`}
       key={attention ?? undefined}
       className={cn(
-        'rounded-xl p-3 transition-colors',
+        'rounded-xl p-2.5 transition-colors',
         edited ? 'bg-warn-bg/45 ring-1 ring-warn/30' : 'bg-transparent',
         attention !== null && isMissing && 'needs-attention',
         className,

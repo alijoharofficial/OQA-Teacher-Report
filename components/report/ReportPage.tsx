@@ -13,8 +13,12 @@ import { DisputeModal } from './DisputeModal';
 import { InstructionsDrawer } from './InstructionsDrawer';
 import { RaiseConcernModal } from './RaiseConcernModal';
 import { MobileActionBar, ReportHeader, type HeaderActions } from './ReportHeader';
+import { Card, SectionHeading } from './Card';
+import { ClassTimeline } from './ClassTimeline';
+import { LessonSection } from './LessonSection';
 import { ReportProvider, useReport } from './ReportContext';
-import { ReportTabs } from './ReportTabs';
+import { SessionStrip } from './SessionStrip';
+import { SignalList } from './SignalList';
 import { ScenarioSwitcher } from './ScenarioSwitcher';
 import { ScoreHero } from './ScoreHero';
 import { ScoringRulesModal, type RulesTab } from './ScoringRulesModal';
@@ -58,7 +62,7 @@ function ReportScreen({ serverNow, scenario }: { serverNow: string; scenario: Se
       <ReportHeader now={now} actions={actions} />
 
       <motion.main
-        className="mx-auto grid max-w-6xl grid-cols-1 gap-5 px-4 pb-32 pt-5 sm:pb-16 sm:pt-6"
+        className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 pb-32 pt-5 sm:px-6 sm:pb-16 sm:pt-6"
         variants={stagger}
         initial="hidden"
         animate="show"
@@ -77,12 +81,34 @@ function ReportScreen({ serverNow, scenario }: { serverNow: string; scenario: Se
         ) : null}
 
         <motion.div variants={rise}>
-          <ScoreHero onExplain={(focus) => setModal({ type: 'rules', tab: 'today', focus })} />
+          <SessionStrip />
         </motion.div>
 
-        <motion.div variants={rise}>
-          <ReportTabs onDispute={setDispute} />
-        </motion.div>
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
+          {/* Score panel first in the DOM on phones; pinned to the right on desktop. */}
+          <motion.aside variants={rise} className="lg:sticky lg:top-36 lg:col-start-2 lg:row-start-1">
+            <ScoreHero onExplain={(focus) => setModal({ type: 'rules', tab: 'today', focus })} />
+          </motion.aside>
+
+          <div className="grid min-w-0 grid-cols-1 gap-7 lg:col-start-1 lg:row-start-1">
+            <motion.div variants={rise}>
+              <LessonSection />
+            </motion.div>
+            <motion.div variants={rise}>
+              <SignalList onDispute={setDispute} />
+            </motion.div>
+            <motion.section variants={rise} aria-labelledby="timeline-heading">
+              <SectionHeading
+                id="timeline-heading"
+                title="Class timeline"
+                subtitle="When you and the student were connected."
+              />
+              <Card>
+                <ClassTimeline session={state.session} />
+              </Card>
+            </motion.section>
+          </div>
+        </div>
       </motion.main>
 
       <MobileActionBar actions={actions} />

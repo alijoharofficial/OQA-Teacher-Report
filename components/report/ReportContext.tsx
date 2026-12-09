@@ -22,17 +22,8 @@ import {
   type SignalId,
 } from '@/lib/report';
 
-export type TabId = 'class' | 'lesson' | 'signals';
 export type BookWhich = 'main' | 'addon';
 export type BookField = 'unit' | 'range' | 'stoppedAt' | 'taught';
-
-export const fieldTab: Record<FieldId, TabId> = {
-  attendance: 'class',
-  'main-unit': 'lesson',
-  'main-range': 'lesson',
-  'addon-unit': 'lesson',
-  'addon-range': 'lesson',
-};
 
 export interface ReportState {
   session: Session;
@@ -41,7 +32,6 @@ export interface ReportState {
   concerns: Concern[];
   status: ReportStatus;
   justSubmitted: boolean;
-  tab: TabId;
   /** Field to scroll to and highlight; key re-triggers the animation. */
   attention: { field: FieldId; key: number } | null;
   /** Bumped when a field changes so it plays a soft pulse. */
@@ -56,7 +46,6 @@ type Action =
   | { type: 'undoDispute'; signal: SignalId }
   | { type: 'concern'; concern: Concern }
   | { type: 'submit'; status: ReportStatus }
-  | { type: 'tab'; tab: TabId }
   | { type: 'attention'; field: FieldId };
 
 const bump = (s: ReportState, key: string) => ({ ...s.pulses, [key]: (s.pulses[key] ?? 0) + 1 });
@@ -78,7 +67,7 @@ function normalizeBook(book: BookRecord, edit: AddonEdit, taughtSystem?: boolean
 }
 
 function reducer(s: ReportState, a: Action): ReportState {
-  if (s.status !== 'draft' && a.type !== 'tab' && a.type !== 'concern' && a.type !== 'submit') return s;
+  if (s.status !== 'draft' && a.type !== 'concern' && a.type !== 'submit') return s;
   switch (a.type) {
     case 'attendance': {
       const edits = { ...s.edits };
@@ -124,10 +113,8 @@ function reducer(s: ReportState, a: Action): ReportState {
       return { ...s, concerns: [...s.concerns, a.concern] };
     case 'submit':
       return { ...s, status: a.status, justSubmitted: true };
-    case 'tab':
-      return { ...s, tab: a.tab };
     case 'attention':
-      return { ...s, tab: fieldTab[a.field], attention: { field: a.field, key: Date.now() } };
+      return { ...s, attention: { field: a.field, key: Date.now() } };
   }
 }
 
@@ -158,7 +145,6 @@ export function ReportProvider({
     concerns: saved.concerns,
     status: session.status,
     justSubmitted: false,
-    tab: 'class' as TabId,
     attention: null,
     pulses: {},
   }));

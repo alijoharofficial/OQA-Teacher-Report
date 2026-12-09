@@ -1,8 +1,8 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Tooltip } from '@/components/ui/Tooltip';
-import { cn } from '@/lib/cn';
 import { deductionTier, monthWithToday, monthlyAverage, type MonthEntry } from '@/lib/report';
 import { formatPkr } from '@/lib/report/time';
 import { useReport } from './ReportContext';
@@ -10,8 +10,8 @@ import { useReport } from './ReportContext';
 function Sparkline({ entries }: { entries: MonthEntry[] }) {
   const pts = entries.slice(-10).map((e) => e.score);
   if (pts.length < 2) return null;
-  const w = 72;
-  const h = 24;
+  const w = 56;
+  const h = 18;
   const min = Math.min(3.5, ...pts);
   const max = 5;
   const xy = pts.map((v, i) => [(i / (pts.length - 1)) * w, h - ((v - min) / (max - min)) * h] as const);
@@ -24,24 +24,25 @@ function Sparkline({ entries }: { entries: MonthEntry[] }) {
         points={xy.map(([x, y]) => `${x},${y}`).join(' ')}
         fill="none"
         stroke="var(--accent)"
-        strokeWidth={1.75}
+        strokeWidth={1.5}
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      <circle cx={last[0]} cy={last[1]} r={2.75} fill="var(--accent)" />
+      <circle cx={last[0]} cy={last[1]} r={2.25} fill="var(--accent)" />
     </svg>
   );
 }
 
-function StatCard({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1 rounded-xl border border-line bg-soft/60 px-3.5 py-3', className)}>
-      <span className="text-xs font-medium text-muted">{label}</span>
-      {children}
+    <div className="flex items-center justify-between gap-3 py-2">
+      <dt className="text-[13px] text-muted">{label}</dt>
+      <dd className="flex items-center gap-2 text-right text-[13px]">{children}</dd>
     </div>
   );
 }
 
+/** Month average and deduction preview as compact rows. */
 export function MonthStatChips() {
   const { state, score } = useReport();
   const entries = monthWithToday(state.session, score);
@@ -49,53 +50,30 @@ export function MonthStatChips() {
   const tier = avg === null ? null : deductionTier(avg);
 
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-      <StatCard label="This month">
-        <span className="flex items-center justify-between gap-2">
-          <span className="font-serif text-xl font-semibold tabular-nums">
-            {avg?.toFixed(2) ?? 'N/A'} <span className="font-sans text-xs font-normal text-muted">avg</span>
-          </span>
-          <Sparkline entries={entries} />
-        </span>
-      </StatCard>
-
-      <StatCard label="Deduction preview">
+    <dl className="divide-y divide-line">
+      <Row label="This month">
+        <Sparkline entries={entries} />
+        <span className="font-semibold tabular-nums text-ink">{avg?.toFixed(2) ?? 'N/A'}</span>
+        <span className="text-muted">avg</span>
+      </Row>
+      <Row label="Deduction preview">
         {tier && tier.deductionPkr === 0 ? (
-          <span className="flex items-center gap-1.5 text-sm font-semibold text-success">
-            <Icon name="checkCircle" size={16} /> No deduction
+          <span className="flex items-center gap-1 font-semibold text-success">
+            <Icon name="checkCircle" size={14} /> None
           </span>
         ) : (
-          <span className="text-sm leading-snug">
+          <Tooltip
+            align="end"
+            label="About the deduction preview"
+            content={`Your month average is below ${avg !== null && avg < 4 ? '4' : '4.5'}. This applies only if the month ended now.`}
+          >
             <span className="font-semibold text-danger">
               −{formatPkr(tier?.deductionPkr ?? 0)}
-              {tier?.removesStudent ? ' and a student removed' : ''}
+              {tier?.removesStudent ? ' + student removed' : ''}
             </span>
-            <span className="block text-xs text-muted">
-              Below {avg !== null && avg < 4 ? '4' : '4.5'} if the month ended now
-            </span>
-          </span>
-        )}
-      </StatCard>
-
-      <StatCard label="Class paid">
-        <span className="flex items-center gap-2">
-          <span className={cn('flex items-center gap-1.5 text-sm font-semibold', score.paid ? 'text-success' : 'text-danger')}>
-            <Icon name={score.paid ? 'checkCircle' : 'x'} size={16} />
-            {score.paid ? 'Paid' : 'Not paid'}
-          </span>
-          <Tooltip
-            label="Why this class is paid or not"
-            content={
-              <>
-                {score.paid ? state.session.paidReason : score.notScoredReason ?? 'This class is not paid.'} Recorded by
-                the class system.
-              </>
-            }
-          >
-            <Icon name="lock" size={14} className="text-locked" />
           </Tooltip>
-        </span>
-      </StatCard>
-    </div>
+        )}
+      </Row>
+    </dl>
   );
 }

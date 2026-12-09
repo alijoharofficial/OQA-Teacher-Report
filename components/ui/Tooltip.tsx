@@ -64,10 +64,10 @@ export function Tooltip({
         id={id}
         role="tooltip"
         className={cn(
-          'pointer-events-none absolute z-40 w-max max-w-[16rem] rounded-lg bg-ink px-2.5 py-1.5 text-xs font-normal leading-snug text-white shadow-pop transition duration-150',
+          'pointer-events-none absolute z-40 w-max max-w-[16rem] rounded-lg bg-ink px-2.5 py-1.5 text-xs font-normal leading-snug text-white shadow-pop',
           side === 'top' ? 'bottom-full mb-2' : 'top-full mt-2',
           align === 'end' ? 'right-0' : align === 'start' ? 'left-0' : 'left-1/2 -translate-x-1/2',
-          open ? 'opacity-100' : 'invisible opacity-0',
+          open ? 'tooltip-in' : 'hidden',
         )}
       >
         {content}

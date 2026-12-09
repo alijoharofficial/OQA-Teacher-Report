@@ -5,7 +5,7 @@ import { cn } from '@/lib/cn';
 import { Icon } from './Icon';
 
 const control =
-  'h-11 w-full rounded-[10px] border border-line-strong bg-card px-3 text-sm text-ink transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:bg-soft disabled:text-muted';
+  'h-10 w-full rounded-[10px] border border-line-strong bg-card px-3 text-sm text-ink transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:bg-soft disabled:text-muted';
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }>(
   function Select({ className, invalid, children, ...rest }, ref) {
@@ -49,11 +49,11 @@ export function Stepper({
 }) {
   const set = (n: number) => onChange(Math.min(max, Math.max(min, n)));
   const btn =
-    'inline-flex h-11 w-10 shrink-0 items-center justify-center text-muted transition hover:bg-soft hover:text-ink disabled:opacity-40';
+    'inline-flex h-10 w-9 shrink-0 items-center justify-center text-muted transition hover:bg-soft hover:text-ink disabled:opacity-40';
   return (
     <div
       className={cn(
-        'inline-flex h-11 items-center overflow-hidden rounded-[10px] border border-line-strong bg-card focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25',
+        'inline-flex h-10 items-center overflow-hidden rounded-[10px] border border-line-strong bg-card focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25',
         disabled && 'bg-soft',
       )}
     >
@@ -64,7 +64,7 @@ export function Stepper({
         id={id}
         type="number"
         inputMode="numeric"
-        className="h-full w-12 border-x border-line bg-transparent text-center text-sm font-medium tabular-nums text-ink focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+        className="h-full w-11 border-x border-line bg-transparent text-center text-sm font-medium tabular-nums text-ink focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
         value={value}
         min={min}
         max={max}
@@ -105,7 +105,7 @@ export function Toggle({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        'inline-flex h-11 items-center gap-2 rounded-full text-sm font-medium text-ink disabled:opacity-60',
+        'inline-flex h-9 items-center gap-2 rounded-full text-sm font-medium text-ink disabled:opacity-60',
       )}
     >
       <span
