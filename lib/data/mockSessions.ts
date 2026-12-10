@@ -35,17 +35,43 @@ function todayAt3pm(now: Date): string {
   return `${day}T10:00:00.000Z`;
 }
 
-function month(now: Date): MonthEntry[] {
-  const scores = [4.5, 4.2, 4.6, 4.1, 4.55, 4.3, 4.0, 4.45, 4.35];
-  const base = new Date(now);
-  return scores.map((score, i) => {
-    const d = new Date(base);
-    d.setUTCDate(Math.max(1, base.getUTCDate() - (scores.length - i)));
-    return { date: d.toISOString().slice(0, 10), score, kind: 'held' as const };
+export const monthPresetIds = ['safe', 'tier-500', 'tier-1000', 'tier-1500', 'tier-2000'] as const;
+export type MonthPresetId = (typeof monthPresetIds)[number];
+
+export const monthPresetLabels: Record<MonthPresetId, string> = {
+  safe: 'Month: 4.00+ (no deduction)',
+  'tier-500': 'Month: 3.50–3.99 (−500)',
+  'tier-1000': 'Month: 3.00–3.49 (−1,000)',
+  'tier-1500': 'Month: 2.50–2.99 (−1,500)',
+  'tier-2000': 'Month: below 2.50 (−2,000)',
+};
+
+/**
+ * Earlier classes this month. "NS" = student no-show (counts like any class),
+ * null = not scored (rescheduled / teacher absent, left out of the average).
+ * With today's held class (4.55) each preset lands in its tier.
+ */
+const monthPresets: Record<MonthPresetId, { scores: (number | 'NS' | null)[]; leaveDays: number }> = {
+  safe: { scores: [4.5, 4.2, 4.6, null, 4.1, 4.55, 4.3, 'NS', 4.0, 4.45, 4.35], leaveDays: 1 },
+  'tier-500': { scores: [3.9, 3.6, 4.1, 3.7, null, 3.8, 3.5, 'NS', 3.4, 3.9], leaveDays: 3 },
+  'tier-1000': { scores: [3.3, 3.0, 3.5, null, 3.2, 3.1, 3.4, 2.9, 3.3, 3.6], leaveDays: 4 },
+  'tier-1500': { scores: [2.8, 2.6, 3.0, 2.5, 2.7, null, 2.9, 2.4, 2.8, 2.6], leaveDays: 0 },
+  'tier-2000': { scores: [2.2, 2.0, 2.4, 1.8, 2.3, 2.1, null, 1.9, 2.2, 2.0], leaveDays: 0 },
+};
+
+function month(now: Date, preset: MonthPresetId): MonthEntry[] {
+  const { scores } = monthPresets[preset];
+  return scores.map((s, i) => {
+    const d = new Date(now);
+    d.setUTCDate(Math.max(1, now.getUTCDate() - (scores.length - i)));
+    const date = d.toISOString().slice(0, 10);
+    if (s === null) return { date, score: null, kind: 'not_scored' as const };
+    if (s === 'NS') return { date, score: 5, kind: 'no_class' as const };
+    return { date, score: s, kind: 'held' as const };
   });
 }
 
-function baseSession(now: Date): Session {
+function baseSession(now: Date, preset: MonthPresetId): Session {
   const startAt = todayAt3pm(now);
   const deadline = new Date(new Date(startAt).getTime() + (30 + 120) * 60_000).toISOString();
   return {
@@ -86,7 +112,8 @@ function baseSession(now: Date): Session {
     },
     autoAttendance: 'held',
     revisionsThisMonth: 1,
-    month: month(now),
+    month: month(now, preset),
+    leaveDaysThisMonth: monthPresets[preset].leaveDays,
     paid: true,
     paidReason: 'The class was held, so it is paid.',
     deadlineAt: deadline,
@@ -96,8 +123,8 @@ function baseSession(now: Date): Session {
 
 const empty = { edits: {}, disputes: {}, concerns: [] };
 
-export function buildScenario(id: ScenarioId, now: Date = new Date()): MockScenario {
-  const s = baseSession(now);
+export function buildScenario(id: ScenarioId, now: Date = new Date(), preset: MonthPresetId = 'safe'): MockScenario {
+  const s = baseSession(now, preset);
   switch (id) {
     case 'held':
       return { session: s, saved: empty, minutesLeft: 102 };
@@ -252,6 +279,10 @@ export function buildScenario(id: ScenarioId, now: Date = new Date()): MockScena
         minutesLeft: -45,
       };
   }
+}
+
+export function isMonthPresetId(v: unknown): v is MonthPresetId {
+  return typeof v === 'string' && (monthPresetIds as readonly string[]).includes(v);
 }
 
 export function isScenarioId(v: unknown): v is ScenarioId {

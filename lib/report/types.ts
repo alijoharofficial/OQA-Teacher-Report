@@ -83,9 +83,10 @@ export interface AddonBookRecord extends BookRecord {
 
 export interface MonthEntry {
   date: string;
-  score: number;
-  /** No-show sessions count at half weight in the monthly average. */
-  kind: 'held' | 'no_class';
+  /** null for classes that are not scored (teacher absent, rescheduled). */
+  score: number | null;
+  /** All scored classes count equally in the monthly average, no-shows included. */
+  kind: 'held' | 'no_class' | 'not_scored';
 }
 
 export interface Session {
@@ -118,6 +119,8 @@ export interface Session {
   /** Revision lessons already used this month (before today). */
   revisionsThisMonth: number;
   month: MonthEntry[];
+  /** Leave days taken this month (counted separately from the score). */
+  leaveDaysThisMonth: number;
   paid: boolean;
   paidReason: string;
   /** ISO date-time the report must be submitted by. */

@@ -27,6 +27,8 @@ Add `?scenario=` to the URL, or use the **Dev** switcher in the bottom-left corn
 | `student-tech` | Cut short by the student's internet (Quran main book) | 4.88 |
 | `submitted` | Read-only, under review, with one dispute | 4.55 |
 
+Add `?month=` (or use the second Dev picker) to change the earlier classes this month, so the salary deduction preview lands in each tier: `safe` (default, 4.00+), `tier-500`, `tier-1000`, `tier-1500`, `tier-2000`. `tier-500` and `tier-1000` also have 3 and 4 leave days, to show the separate leave deduction and total.
+
 ## Structure
 
 ```

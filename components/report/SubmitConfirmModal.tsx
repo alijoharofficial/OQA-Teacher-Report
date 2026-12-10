@@ -3,6 +3,8 @@
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Modal } from '@/components/ui/Modal';
+import { monthToDate } from '@/lib/report';
+import { formatPkr } from '@/lib/report/time';
 import { useReport } from './ReportContext';
 
 export function SubmitConfirmModal({
@@ -15,11 +17,14 @@ export function SubmitConfirmModal({
   onConfirm: () => void;
 }) {
   const { score, changes, state } = useReport();
+  const mtd = monthToDate(state.session, score);
   const rows: [string, string][] = [
     ['Score', score.total === null ? 'Not scored' : `${score.total.toFixed(2)} / 5${score.provisional ? ' (provisional)' : ''}`],
     ['Changes you made', String(changes.edits)],
     ['Disputes', String(changes.disputes)],
     ['Concerns raised', String(state.concerns.length)],
+    ['Month-to-date average', mtd.average === null ? 'N/A' : `${mtd.average.toFixed(2)} (${mtd.tier?.tierLabel})`],
+    ['Salary deduction if the month ended now', mtd.tier?.deductPKR ? `−${formatPkr(mtd.tier.deductPKR)}` : 'None'],
   ];
   const auto = changes.forReview === 0;
 

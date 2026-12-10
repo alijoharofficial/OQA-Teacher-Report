@@ -9,7 +9,7 @@ import { ScoreRing } from './ScoreRing';
 
 const standing = {
   success: { text: 'Good standing', cls: 'text-success' },
-  warning: { text: 'Below target (4.5)', cls: 'text-warn-ink' },
+  warning: { text: 'Below the 4.0 target', cls: 'text-warn-ink' },
   danger: { text: 'Needs attention', cls: 'text-danger' },
   muted: { text: 'Not scored', cls: 'text-muted' },
 };

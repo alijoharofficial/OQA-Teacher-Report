@@ -84,18 +84,23 @@ export const scoringConfig = {
     leftBeforeWaitScore: 1,
   },
 
-  monthly: {
-    noClassWeight: 0.5,
-    tiers: [
-      // Checked in order; the first tier the average falls into applies.
-      { limit: 3, inclusive: true, deductionPkr: 1000, removesStudent: true },
-      { limit: 4, inclusive: false, deductionPkr: 1000, removesStudent: false },
-      { limit: 4.5, inclusive: false, deductionPkr: 500, removesStudent: false },
-    ],
-    leave: { freeDays: 2, perDayPkr: 500, reassignAfterDays: 5 },
-  },
+  /**
+   * One fixed deduction from the teacher's total monthly salary, chosen by the
+   * monthly average (rounded to 2 decimals). "below" is strictly less than.
+   * The lowest matching tier applies; none matched = no deduction.
+   */
+  monthlyDeductionTiers: [
+    { below: 4.0, deductPKR: 500 },
+    { below: 3.5, deductPKR: 1000 },
+    { below: 3.0, deductPKR: 1500 },
+    { below: 2.5, deductPKR: 2000 },
+  ],
 
-  ring: { green: 4.5, amber: 4 },
+  /** Leave days are counted separately from the score deduction. */
+  leave: { freeDays: 2, perDayPkr: 500, reassignAfterDays: 5 },
+
+  /** Score colours (ring, monthly average, component bars): green ≥ 4.00, amber 3.00–3.99, red < 3.00. */
+  ring: { green: 4.0, amber: 3.0 },
 } as const;
 
 export type ScoringConfig = typeof scoringConfig;

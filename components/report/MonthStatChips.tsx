@@ -1,21 +1,31 @@
 'use client';
 
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
-import { Tooltip } from '@/components/ui/Tooltip';
-import { deductionTier, monthWithToday, monthlyAverage, type MonthEntry } from '@/lib/report';
+import { cn } from '@/lib/cn';
+import {
+  deductionHeadline,
+  deductionHint,
+  deductionTone,
+  monthToDate,
+  monthWithToday,
+  ringTone,
+  safeThreshold,
+  type MonthEntry,
+} from '@/lib/report';
 import { formatPkr } from '@/lib/report/time';
 import { useReport } from './ReportContext';
 
 function Sparkline({ entries }: { entries: MonthEntry[] }) {
-  const pts = entries.slice(-10).map((e) => e.score);
+  const pts = entries.filter((e) => e.score !== null).slice(-10).map((e) => e.score as number);
   if (pts.length < 2) return null;
   const w = 56;
   const h = 18;
-  const min = Math.min(3.5, ...pts);
+  const min = Math.min(2, ...pts);
   const max = 5;
   const xy = pts.map((v, i) => [(i / (pts.length - 1)) * w, h - ((v - min) / (max - min)) * h] as const);
-  const goal = h - ((4.5 - min) / (max - min)) * h;
+  const goal = h - ((safeThreshold() - min) / (max - min)) * h;
   const last = xy[xy.length - 1]!;
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="overflow-visible" aria-hidden>
@@ -42,38 +52,68 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Month average and deduction preview as compact rows. */
+const toneText = { success: 'text-success', warning: 'text-warn-ink', danger: 'text-danger', muted: 'text-muted' };
+const toneBox = {
+  success: 'bg-success-soft border-success/20',
+  warning: 'bg-warn-bg border-warn/30',
+  danger: 'bg-danger-soft border-danger/20',
+};
+
+/** Month-to-date average and the salary deduction it would cause, including today's provisional score. */
 export function MonthStatChips() {
   const { state, score } = useReport();
+  const reduce = useReducedMotion();
   const entries = monthWithToday(state.session, score);
-  const avg = monthlyAverage(entries);
-  const tier = avg === null ? null : deductionTier(avg);
+  const mtd = monthToDate(state.session, score);
+  const tone = deductionTone(mtd.tier);
+  const hint = deductionHint(mtd.tier);
+  const leave = mtd.leave;
 
   return (
     <dl className="divide-y divide-line">
       <Row label="This month">
         <Sparkline entries={entries} />
-        <span className="font-semibold tabular-nums text-ink">{avg?.toFixed(2) ?? 'N/A'}</span>
+        <span className={cn('font-semibold tabular-nums', toneText[ringTone(mtd.average)])}>
+          {mtd.average?.toFixed(2) ?? 'N/A'}
+        </span>
         <span className="text-muted">avg</span>
       </Row>
-      <Row label="Deduction preview">
-        {tier && tier.deductionPkr === 0 ? (
-          <span className="flex items-center gap-1 font-semibold text-success">
-            <Icon name="checkCircle" size={14} /> None
-          </span>
-        ) : (
-          <Tooltip
-            align="end"
-            label="About the deduction preview"
-            content={`Your month average is below ${avg !== null && avg < 4 ? '4' : '4.5'}. This applies only if the month ended now.`}
-          >
+
+      <div className="py-2.5">
+        <dt className="mb-1.5 text-[13px] text-muted">Deduction preview</dt>
+        <dd aria-live="polite">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={mtd.tier?.deductPKR ?? 'none'}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={{ duration: 0.2 }}
+              className={cn('rounded-lg border px-3 py-2 transition-colors duration-300', toneBox[tone])}
+            >
+              <p className={cn('flex items-center gap-1.5 text-[13px] font-semibold', toneText[tone])}>
+                <Icon name={tone === 'success' ? 'checkCircle' : 'wallet'} size={14} className="shrink-0" />
+                {deductionHeadline(mtd.tier)}
+              </p>
+              {hint ? <p className="mt-0.5 pl-5 text-xs text-ink/75">{hint}</p> : null}
+            </motion.div>
+          </AnimatePresence>
+        </dd>
+      </div>
+
+      {leave.deductPKR > 0 || leave.reassigned ? (
+        <>
+          <Row label={`Leave days (${leave.days})`}>
             <span className="font-semibold text-danger">
-              −{formatPkr(tier?.deductionPkr ?? 0)}
-              {tier?.removesStudent ? ' + student removed' : ''}
+              {leave.deductPKR ? `−${formatPkr(leave.deductPKR)}` : ''}
+              {leave.reassigned ? `${leave.deductPKR ? ' + ' : ''}students reassigned` : ''}
             </span>
-          </Tooltip>
-        )}
-      </Row>
+          </Row>
+          <Row label="Total if the month ended now">
+            <span className="font-semibold text-danger">−{formatPkr(mtd.totalPKR)}</span>
+          </Row>
+        </>
+      ) : null}
     </dl>
   );
 }
