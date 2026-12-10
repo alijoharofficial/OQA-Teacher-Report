@@ -19,7 +19,7 @@ export function ScoreHero({ onExplain }: { onExplain: (component?: ComponentId) 
     <section aria-labelledby="score-heading" className="rounded-card border border-line bg-card shadow-card">
       <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
         <h2 id="score-heading" className="font-serif text-lg font-semibold">
-          Your score today
+          This class score
         </h2>
         <button
           type="button"

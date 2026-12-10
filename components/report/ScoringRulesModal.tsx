@@ -233,7 +233,7 @@ export function ScoringRulesModal({
           value={tab}
           onChange={setTab}
           tabs={[
-            { id: 'today', label: 'Your score today' },
+            { id: 'today', label: 'This class score' },
             { id: 'rules', label: 'The rules' },
             { id: 'monthly', label: 'Monthly impact' },
           ]}
