@@ -27,6 +27,7 @@ Add `?scenario=` to the URL, or use the **Dev** switcher in the bottom-left corn
 | `student-tech` | Cut short by the student's internet (Quran main book) | 4.88 |
 | `submitted` | Read-only, under review, with one dispute | 4.55 |
 
+
 ## Structure
 
 ```

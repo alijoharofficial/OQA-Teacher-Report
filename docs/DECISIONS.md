@@ -26,7 +26,9 @@ The repository was empty, so there was no existing portal code to copy design to
 - The 15-minute wait rule applies only when the student never joined.
 - More than 10 min late (or never joined) = teacher absent: not scored, not paid. Teachers can't pick "Teacher absent" themselves.
 - Disputed deductions stay in the score and are marked; the ring shows "Provisional".
-- The monthly figures include today's provisional score; no-class sessions count at half weight.
+- The page shows this class's score only. The monthly average is calculated elsewhere, so the page has no month-to-date figures.
+- "How scoring works" explains the month-end salary deduction from `salaryDeductionTiers` in config: 4.00 or above none, below 4 −500, below 3.5 −1,000, below 3 −1,500, below 2.5 −2,000 PKR (one deduction, from total salary). Leave-day rules are shown unchanged.
+- Class score colours and label (ring, status label, component bars): green "Good standing" 4.00+, amber "Needs improvement" 3.00–3.99, red "Below standard" under 3.00.
 
 ## Review flow
 - Edits that match the book record are auto-accepted and don't count as "for review". "Stopped at" and the add-on "Taught today?" toggle never need review.

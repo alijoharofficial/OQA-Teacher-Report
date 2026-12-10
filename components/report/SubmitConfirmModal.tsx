@@ -16,7 +16,7 @@ export function SubmitConfirmModal({
 }) {
   const { score, changes, state } = useReport();
   const rows: [string, string][] = [
-    ['Score', score.total === null ? 'Not scored' : `${score.total.toFixed(2)} / 5${score.provisional ? ' (provisional)' : ''}`],
+    ['Class score', score.total === null ? 'Not scored' : `${score.total.toFixed(2)} / 5${score.provisional ? ' (provisional)' : ''}`],
     ['Changes you made', String(changes.edits)],
     ['Disputes', String(changes.disputes)],
     ['Concerns raised', String(state.concerns.length)],

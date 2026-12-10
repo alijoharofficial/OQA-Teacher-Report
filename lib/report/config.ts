@@ -84,18 +84,24 @@ export const scoringConfig = {
     leftBeforeWaitScore: 1,
   },
 
-  monthly: {
-    noClassWeight: 0.5,
-    tiers: [
-      // Checked in order; the first tier the average falls into applies.
-      { limit: 3, inclusive: true, deductionPkr: 1000, removesStudent: true },
-      { limit: 4, inclusive: false, deductionPkr: 1000, removesStudent: false },
-      { limit: 4.5, inclusive: false, deductionPkr: 500, removesStudent: false },
-    ],
-    leave: { freeDays: 2, perDayPkr: 500, reassignAfterDays: 5 },
-  },
+  /**
+   * Display data for "How scoring works": at month end the class scores are
+   * averaged and one fixed amount is deducted from total salary.
+   * 4.00 or above = no deduction; "below" means strictly less than.
+   * (The monthly average itself is calculated elsewhere, not on this page.)
+   */
+  salaryDeductionTiers: [
+    { below: 4.0, deductPKR: 500 },
+    { below: 3.5, deductPKR: 1000 },
+    { below: 3.0, deductPKR: 1500 },
+    { below: 2.5, deductPKR: 2000 },
+  ] as { below: number; deductPKR: number }[],
 
-  ring: { green: 4.5, amber: 4 },
+  /** Leave-day rules, shown in "How scoring works". */
+  leave: { freeDays: 2, perDayPkr: 500, reassignAfterDays: 5 },
+
+  /** Class score ring, status label and component bars: green ≥ 4.00, amber 3.00–3.99, red < 3.00. */
+  ring: { green: 4.0, amber: 3.0 } as { green: number; amber: number },
 } as const;
 
 export type ScoringConfig = typeof scoringConfig;

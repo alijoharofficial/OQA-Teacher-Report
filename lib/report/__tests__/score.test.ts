@@ -3,9 +3,9 @@ import { buildScenario, type ScenarioId } from '@/lib/data/mockSessions';
 import {
   biggestDrop,
   calculateScore,
-  deductionTier,
+  salaryDeductionBands,
+  scoreStanding,
   deriveSignals,
-  monthlyAverage,
   punctualityBand,
   resolveBook,
   ringTone,
@@ -240,27 +240,32 @@ describe('attendance and punctuality rules', () => {
   });
 });
 
-describe('monthly', () => {
-  it('averages with no-class sessions at half weight', () => {
-    expect(
-      monthlyAverage([
-        { date: 'a', score: 4, kind: 'held' },
-        { date: 'b', score: 5, kind: 'no_class' },
-      ]),
-    ).toBe(4.33);
-    expect(monthlyAverage([])).toBeNull();
+describe('class score standing', () => {
+  it('uses the 4.00 / 3.00 thresholds for ring colour and label', () => {
+    expect(scoreStanding(5)).toEqual({ tone: 'success', label: 'Good standing' });
+    expect(scoreStanding(4)).toEqual({ tone: 'success', label: 'Good standing' });
+    expect(scoreStanding(3.99)).toEqual({ tone: 'warning', label: 'Needs improvement' });
+    expect(scoreStanding(3)).toEqual({ tone: 'warning', label: 'Needs improvement' });
+    expect(scoreStanding(2.99)).toEqual({ tone: 'danger', label: 'Below standard' });
+    expect(scoreStanding(null).tone).toBe('muted');
+    expect(ringTone(4)).toBe('success');
+    expect(ringTone(2.99)).toBe('danger');
   });
 
-  it('maps averages to deduction tiers', () => {
-    expect(deductionTier(4.5)).toEqual({ deductionPkr: 0, removesStudent: false });
-    expect(deductionTier(4.49).deductionPkr).toBe(500);
-    expect(deductionTier(3.99).deductionPkr).toBe(1000);
-    expect(deductionTier(3).removesStudent).toBe(true);
+  it('reads the thresholds from config', () => {
+    const cfg = { ...scoringConfig, ring: { green: 4.5, amber: 3.5 } };
+    expect(scoreStanding(4.2, cfg).label).toBe('Needs improvement');
   });
+});
 
-  it('colours the ring', () => {
-    expect(ringTone(4.5)).toBe('success');
-    expect(ringTone(4.2)).toBe('warning');
-    expect(ringTone(3.9)).toBe('danger');
+describe('salary deduction bands', () => {
+  it('builds 5 rows from config, safest first', () => {
+    expect(salaryDeductionBands()).toEqual([
+      { label: '4.00 or above', from: 4, to: 5, deductPKR: 0 },
+      { label: 'Below 4', from: 3.5, to: 4, deductPKR: 500 },
+      { label: 'Below 3.5', from: 3, to: 3.5, deductPKR: 1000 },
+      { label: 'Below 3', from: 2.5, to: 3, deductPKR: 1500 },
+      { label: 'Below 2.5', from: 1, to: 2.5, deductPKR: 2000 },
+    ]);
   });
 });

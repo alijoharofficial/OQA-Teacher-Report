@@ -18,7 +18,6 @@ import type {
   Deduction,
   Disputes,
   Edits,
-  MonthEntry,
   ReportStatus,
   ScoreResult,
   Session,
@@ -331,47 +330,54 @@ export function biggestDrop(result: ScoreResult): { deduction: Deduction; compon
   return best ? { deduction: best.deduction, component: best.component } : null;
 }
 
-/** Monthly average of scored sessions; no-class sessions count at half weight. */
-export function monthlyAverage(entries: MonthEntry[], config: ScoringConfig = scoringConfig): number | null {
-  let sum = 0;
-  let weight = 0;
-  for (const e of entries) {
-    const w = e.kind === 'no_class' ? config.monthly.noClassWeight : 1;
-    sum += e.score * w;
-    weight += w;
-  }
-  return weight ? round2(sum / weight) : null;
+/* ---------- Class score standing and salary deduction display ---------- */
+
+export interface SalaryBand {
+  /** "4.00 or above", "Below 4", "Below 3.5", ... */
+  label: string;
+  /** Score range the band covers, for the colour scale. */
+  from: number;
+  to: number;
+  /** 0 = no deduction. */
+  deductPKR: number;
 }
 
-/** Month entries including today's provisional score, when it is scored. */
-export function monthWithToday(session: Session, result: ScoreResult): MonthEntry[] {
-  if (result.total === null) return session.month;
+const short = (n: number) => String(Number(n.toFixed(2)));
+
+/** Rows for the "Salary deduction" table and scale, safest first, built from config. */
+export function salaryDeductionBands(config: ScoringConfig = scoringConfig): SalaryBand[] {
+  const tiers = [...config.salaryDeductionTiers].sort((a, b) => b.below - a.below);
+  const safeAt = tiers[0]?.below ?? config.componentMax;
   return [
-    ...session.month,
-    {
-      date: session.schedule.startAt.slice(0, 10),
-      score: result.total,
-      kind: result.mode === 'held' ? 'held' : 'no_class',
-    },
+    { label: `${safeAt.toFixed(2)} or above`, from: safeAt, to: config.componentMax, deductPKR: 0 },
+    ...tiers.map((t, i) => ({
+      label: `Below ${short(t.below)}`,
+      from: tiers[i + 1]?.below ?? config.componentMin,
+      to: t.below,
+      deductPKR: t.deductPKR,
+    })),
   ];
 }
 
-export interface DeductionTier {
-  deductionPkr: number;
-  removesStudent: boolean;
-}
+export type Tone = 'success' | 'warning' | 'danger' | 'muted';
 
-export function deductionTier(avg: number, config: ScoringConfig = scoringConfig): DeductionTier {
-  for (const t of config.monthly.tiers) {
-    if (t.inclusive ? avg <= t.limit : avg < t.limit)
-      return { deductionPkr: t.deductionPkr, removesStudent: t.removesStudent };
-  }
-  return { deductionPkr: 0, removesStudent: false };
-}
-
-export function ringTone(score: number | null, config: ScoringConfig = scoringConfig): 'success' | 'warning' | 'danger' | 'muted' {
+/** Colour for the class score ring and the component bars. */
+export function ringTone(score: number | null, config: ScoringConfig = scoringConfig): Tone {
   if (score === null) return 'muted';
   if (score >= config.ring.green) return 'success';
   if (score >= config.ring.amber) return 'warning';
   return 'danger';
+}
+
+export const standingLabels: Record<Tone, string> = {
+  success: 'Good standing',
+  warning: 'Needs improvement',
+  danger: 'Below standard',
+  muted: 'Not scored',
+};
+
+/** Ring colour and the label next to it for a class score. */
+export function scoreStanding(score: number | null, config: ScoringConfig = scoringConfig): { tone: Tone; label: string } {
+  const tone = ringTone(score, config);
+  return { tone, label: standingLabels[tone] };
 }

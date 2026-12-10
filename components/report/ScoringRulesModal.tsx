@@ -8,14 +8,13 @@ import { cn } from '@/lib/cn';
 import {
   componentHints,
   componentLabels,
-  deductionTier,
-  monthWithToday,
-  monthlyAverage,
   scoringConfig as c,
   type ComponentId,
 } from '@/lib/report';
 import { formatPkr, minuteLabel, signed } from '@/lib/report/time';
 import { useReport } from './ReportContext';
+import { RulesTable } from './RulesTable';
+import { SalaryDeductionCard, SalaryScale } from './SalaryDeduction';
 
 export type RulesTab = 'today' | 'rules' | 'monthly';
 
@@ -109,27 +108,6 @@ function Receipt({ focus }: { focus?: ComponentId }) {
   );
 }
 
-function Table({ head, rows }: { head: [string, string]; rows: [ReactNode, ReactNode][] }) {
-  return (
-    <table className="w-full text-sm">
-      <thead>
-        <tr className="text-left text-xs text-muted">
-          <th className="py-1.5 font-medium">{head[0]}</th>
-          <th className="py-1.5 text-right font-medium">{head[1]}</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-line">
-        {rows.map(([a, b], i) => (
-          <tr key={i}>
-            <td className="py-1.5 pr-3">{a}</td>
-            <td className="py-1.5 text-right font-medium tabular-nums">{b}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
 function Rules() {
   const p = c.punctuality;
   const t = c.teaching;
@@ -142,7 +120,7 @@ function Rules() {
         {componentLabels[id]} <span className="text-xs font-normal text-muted">· {Math.round(w[id] * 100)}%</span>
       </p>
       <p className="mb-2 text-xs text-muted">{componentHints[id]}. Starts at 5, never below 1.</p>
-      <Table head={head} rows={rows} />
+      <RulesTable head={head} rows={rows} />
     </div>
   );
   return (
@@ -209,77 +187,14 @@ function Rules() {
 }
 
 function Monthly() {
-  const { state, score } = useReport();
-  const avg = monthlyAverage(monthWithToday(state.session, score));
-  const tier = avg === null ? null : deductionTier(avg);
-  const pos = (v: number) => `${((v - 1) / 4) * 100}%`;
-  const zones = [
-    { from: 1, to: 3, cls: 'bg-danger', label: 'Student removed' },
-    { from: 3, to: 4, cls: 'bg-danger/60', label: `−${formatPkr(1000)}` },
-    { from: 4, to: 4.5, cls: 'bg-warn', label: `−${formatPkr(500)}` },
-    { from: 4.5, to: 5, cls: 'bg-success', label: 'No deduction' },
-  ];
-  const l = c.monthly.leave;
+  const l = c.leave;
   return (
     <div className="grid gap-4">
-      <div className="rounded-xl border border-line p-4">
-        <p className="font-medium">Where you are this month</p>
-        <p className="text-sm text-muted">
-          Your average so far, including today:{' '}
-          <span className="font-semibold text-ink">{avg?.toFixed(2) ?? 'N/A'}</span>
-          {tier ? (
-            <>
-              {' · '}
-              <span className={tier.deductionPkr ? 'font-semibold text-danger' : 'font-semibold text-success'}>
-                {tier.removesStudent
-                  ? 'A student would be removed'
-                  : tier.deductionPkr
-                    ? `−${formatPkr(tier.deductionPkr)}`
-                    : 'No deduction'}
-              </span>
-            </>
-          ) : null}
-        </p>
-        <div className="relative mt-8 pb-8" aria-hidden>
-          <div className="flex h-3 overflow-hidden rounded-full">
-            {zones.map((z) => (
-              <span key={z.from} className={z.cls} style={{ width: `${((z.to - z.from) / 4) * 100}%` }} />
-            ))}
-          </div>
-          {avg !== null ? (
-            <span className="absolute -top-7 -translate-x-1/2 text-center" style={{ left: pos(avg) }}>
-              <span className="block rounded-md bg-ink px-1.5 py-0.5 text-xs font-semibold text-white">You {avg.toFixed(2)}</span>
-              <span className="mx-auto block h-0 w-0 border-x-4 border-t-4 border-x-transparent border-t-ink" />
-            </span>
-          ) : null}
-          {[1, 3, 4, 4.5, 5].map((v) => (
-            <span key={v} className="absolute top-5 -translate-x-1/2 text-[11px] tabular-nums text-muted" style={{ left: pos(v) }}>
-              {v}
-            </span>
-          ))}
-        </div>
-        <p className="sr-only">Scale from 1 to 5. Your monthly average is {avg?.toFixed(2)}.</p>
-      </div>
-
-      <div className="rounded-xl border border-line p-4">
-        <p className="mb-2 font-medium">Monthly score</p>
-        <Table
-          head={['Monthly average', 'What happens']}
-          rows={[
-            ['4.5 or more', <span key="a" className="text-success">No deduction</span>],
-            ['Below 4.5', `−${formatPkr(500)}`],
-            ['Below 4', `−${formatPkr(1000)}`],
-            ['3 or less', 'A student is removed'],
-          ]}
-        />
-        <p className="mt-2 text-xs text-muted">
-          The monthly average uses every scored class. Classes where the student didn&apos;t join count half.
-        </p>
-      </div>
-
+      <SalaryScale />
+      <SalaryDeductionCard />
       <div className="rounded-xl border border-line p-4">
         <p className="mb-2 font-medium">Leave days</p>
-        <Table
+        <RulesTable
           head={['Leave days this month', 'What happens']}
           rows={[
             [`Up to ${l.freeDays}`, 'Nothing'],
@@ -318,7 +233,7 @@ export function ScoringRulesModal({
           value={tab}
           onChange={setTab}
           tabs={[
-            { id: 'today', label: 'Your score today' },
+            { id: 'today', label: 'This class score' },
             { id: 'rules', label: 'The rules' },
             { id: 'monthly', label: 'Monthly impact' },
           ]}

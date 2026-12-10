@@ -81,13 +81,6 @@ export interface AddonBookRecord extends BookRecord {
   taughtSystem: boolean;
 }
 
-export interface MonthEntry {
-  date: string;
-  score: number;
-  /** No-show sessions count at half weight in the monthly average. */
-  kind: 'held' | 'no_class';
-}
-
 export interface Session {
   id: string;
   student: { name: string; level: string };
@@ -117,7 +110,6 @@ export interface Session {
   autoAttendance: AttendanceStatus;
   /** Revision lessons already used this month (before today). */
   revisionsThisMonth: number;
-  month: MonthEntry[];
   paid: boolean;
   paidReason: string;
   /** ISO date-time the report must be submitted by. */

@@ -1,4 +1,4 @@
-import type { Concern, Disputes, Edits, MonthEntry, Session } from '@/lib/report/types';
+import type { Concern, Disputes, Edits, Session } from '@/lib/report/types';
 
 export const scenarioIds = [
   'held',
@@ -33,16 +33,6 @@ const TEACHER_TZ = 'Asia/Karachi';
 function todayAt3pm(now: Date): string {
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: TEACHER_TZ }).format(now);
   return `${day}T10:00:00.000Z`;
-}
-
-function month(now: Date): MonthEntry[] {
-  const scores = [4.5, 4.2, 4.6, 4.1, 4.55, 4.3, 4.0, 4.45, 4.35];
-  const base = new Date(now);
-  return scores.map((score, i) => {
-    const d = new Date(base);
-    d.setUTCDate(Math.max(1, base.getUTCDate() - (scores.length - i)));
-    return { date: d.toISOString().slice(0, 10), score, kind: 'held' as const };
-  });
 }
 
 function baseSession(now: Date): Session {
@@ -86,7 +76,6 @@ function baseSession(now: Date): Session {
     },
     autoAttendance: 'held',
     revisionsThisMonth: 1,
-    month: month(now),
     paid: true,
     paidReason: 'The class was held, so it is paid.',
     deadlineAt: deadline,
