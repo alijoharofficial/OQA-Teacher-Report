@@ -1,7 +1,8 @@
 'use client';
 
 import { Icon } from '@/components/ui/Icon';
-import { biggestDrop, componentLabels, scoreStanding, type ComponentId } from '@/lib/report';
+import { InfoTip } from '@/components/ui/InfoTip';
+import { biggestDrop, componentLabels, helpTexts, scoreStanding, type ComponentId } from '@/lib/report';
 import { ComponentBars } from './ComponentBars';
 import { useReport } from './ReportContext';
 import { ScoreRing } from './ScoreRing';
@@ -18,9 +19,12 @@ export function ScoreHero({ onExplain }: { onExplain: (component?: ComponentId) 
   return (
     <section aria-labelledby="score-heading" className="rounded-card border border-line bg-card shadow-card">
       <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-        <h2 id="score-heading" className="font-serif text-lg font-semibold">
-          This class score
-        </h2>
+        <div className="flex items-center gap-1.5">
+          <h2 id="score-heading" className="font-serif text-lg font-semibold">
+            This class score
+          </h2>
+          <InfoTip topic="This class score" text={helpTexts.features.classScore} />
+        </div>
         <button
           type="button"
           onClick={() => onExplain()}

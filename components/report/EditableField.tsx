@@ -5,9 +5,10 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { AutoBadge, Chip } from '@/components/ui/Chip';
 import { Select } from '@/components/ui/Field';
 import { Icon } from '@/components/ui/Icon';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { cn } from '@/lib/cn';
-import type { BookReview, FieldId } from '@/lib/report';
+import { helpTexts, type BookReview, type FieldId } from '@/lib/report';
 import { useReport } from './ReportContext';
 
 export type FieldState = 'auto' | 'edited' | 'locked';
@@ -27,6 +28,7 @@ export function EditableField({
   reviewText,
   pulse,
   reason,
+  help,
   children,
   className,
 }: {
@@ -39,6 +41,8 @@ export function EditableField({
   reviewText?: string;
   pulse?: number;
   reason?: ReactNode;
+  /** Optional ⓘ help text shown after the label. */
+  help?: { topic: string; text: string };
   children: ReactNode;
   className?: string;
 }) {
@@ -73,9 +77,14 @@ export function EditableField({
       <div key={pulse} className={cn('rounded-lg', pulse ? 'pulse-once' : '')}>
         <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
           <span className="text-sm font-medium text-ink">{label}</span>
-          {state === 'auto' ? <AutoBadge /> : null}
+          {help ? <InfoTip topic={help.topic} text={help.text} /> : null}
+          {state === 'auto' ? (
+            <Tooltip wide align="auto" label="What is Auto?" content={helpTexts.features.autoBadge}>
+              <AutoBadge />
+            </Tooltip>
+          ) : null}
           {state === 'locked' ? (
-            <Tooltip label={`${label} is locked`} content="Recorded by the class system">
+            <Tooltip wide align="auto" label={`${label} is locked`} content={helpTexts.features.lock}>
               <Icon name="lock" size={14} className="text-locked" />
             </Tooltip>
           ) : null}
@@ -129,23 +138,33 @@ export function EditableField({
 }
 
 export function ReviewChip({ review, text }: { review: BookReview; text?: string }) {
+  const help = helpTexts.features;
   if (review === 'auto_accepted')
     return (
-      <Chip tone="success" icon="check">
-        Matches book record
-      </Chip>
+      <span className="inline-flex items-center gap-1">
+        <Chip tone="success" icon="check">
+          Matches book record
+        </Chip>
+        <InfoTip topic="Matches book record" text={help.matchesRecord} />
+      </span>
     );
   if (review === 'needs_review')
     return (
-      <Chip tone="warning" icon="hourglass">
-        Will be checked by a monitor
-      </Chip>
+      <span className="inline-flex items-center gap-1">
+        <Chip tone="warning" icon="hourglass">
+          Will be checked by a monitor
+        </Chip>
+        <InfoTip topic="Will be checked by a monitor" text={help.monitorCheck} />
+      </span>
     );
   if (review === 'mismatch')
     return (
-      <Chip tone="warning" icon="alert" wrap>
-        {text ?? "Doesn't match the book record. Will be checked by a monitor"}
-      </Chip>
+      <span className="inline-flex items-center gap-1">
+        <Chip tone="warning" icon="alert" wrap>
+          {text ?? "Doesn't match the book record. Will be checked by a monitor"}
+        </Chip>
+        <InfoTip topic="Will be checked by a monitor" text={help.monitorCheck} />
+      </span>
     );
   return null;
 }
@@ -200,7 +219,7 @@ export function LockedFact({ label, value, hint }: { label: string; value: React
   return (
     <div className="flex items-start justify-between gap-3 border-b border-line py-2.5 last:border-b-0">
       <span className="flex items-center gap-1.5 text-sm text-muted">
-        <Tooltip align="start" label={`${label} is locked`} content="Recorded by the class system">
+        <Tooltip wide align="auto" label={`${label} is locked`} content={helpTexts.features.lock}>
           <Icon name="lock" size={13} className="text-locked" />
         </Tooltip>
         {label}
