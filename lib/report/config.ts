@@ -85,22 +85,23 @@ export const scoringConfig = {
   },
 
   /**
-   * One fixed deduction from the teacher's total monthly salary, chosen by the
-   * monthly average (rounded to 2 decimals). "below" is strictly less than.
-   * The lowest matching tier applies; none matched = no deduction.
+   * Display data for "How scoring works": at month end the class scores are
+   * averaged and one fixed amount is deducted from total salary.
+   * 4.00 or above = no deduction; "below" means strictly less than.
+   * (The monthly average itself is calculated elsewhere, not on this page.)
    */
-  monthlyDeductionTiers: [
+  salaryDeductionTiers: [
     { below: 4.0, deductPKR: 500 },
     { below: 3.5, deductPKR: 1000 },
     { below: 3.0, deductPKR: 1500 },
     { below: 2.5, deductPKR: 2000 },
-  ],
+  ] as { below: number; deductPKR: number }[],
 
-  /** Leave days are counted separately from the score deduction. */
+  /** Leave-day rules, shown in "How scoring works". */
   leave: { freeDays: 2, perDayPkr: 500, reassignAfterDays: 5 },
 
-  /** Score colours (ring, monthly average, component bars): green ≥ 4.00, amber 3.00–3.99, red < 3.00. */
-  ring: { green: 4.0, amber: 3.0 },
+  /** Class score ring, status label and component bars: green ≥ 4.00, amber 3.00–3.99, red < 3.00. */
+  ring: { green: 4.0, amber: 3.0 } as { green: number; amber: number },
 } as const;
 
 export type ScoringConfig = typeof scoringConfig;

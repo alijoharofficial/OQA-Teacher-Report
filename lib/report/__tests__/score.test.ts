@@ -3,10 +3,8 @@ import { buildScenario, type ScenarioId } from '@/lib/data/mockSessions';
 import {
   biggestDrop,
   calculateScore,
-  calculateMonthlyAverage,
-  getDeductionTier,
-  getLeaveDeduction,
-  monthToDate,
+  salaryDeductionBands,
+  scoreStanding,
   deriveSignals,
   punctualityBand,
   resolveBook,
@@ -242,109 +240,32 @@ describe('attendance and punctuality rules', () => {
   });
 });
 
-describe('monthly score and salary deduction', () => {
-  const held = (score: number) => ({ date: 'd', score, kind: 'held' as const });
-
-  it('maps every boundary to exactly one tier', () => {
-    const cases: [number, number][] = [
-      [5, 0],
-      [4.0, 0],
-      [3.99, 500],
-      [3.5, 500],
-      [3.49, 1000],
-      [3.0, 1000],
-      [2.99, 1500],
-      [2.5, 1500],
-      [2.49, 2000],
-      [1.0, 2000],
-    ];
-    for (const [avg, pkr] of cases) expect(getDeductionTier(avg).deductPKR, `avg ${avg}`).toBe(pkr);
-  });
-
-  it('labels the tiers', () => {
-    expect(getDeductionTier(4.2).tierLabel).toBe('4.00 and above');
-    expect(getDeductionTier(3.7).tierLabel).toBe('3.50–3.99');
-    expect(getDeductionTier(3.2).tierLabel).toBe('3.00–3.49');
-    expect(getDeductionTier(2.7).tierLabel).toBe('2.50–2.99');
-    expect(getDeductionTier(2.1).tierLabel).toBe('Below 2.50');
-  });
-
-  it('averages every scored class at equal weight, no-shows included', () => {
-    const avg = calculateMonthlyAverage([
-      held(4),
-      { date: 'd', score: 5, kind: 'no_class' },
-      { date: 'd', score: null, kind: 'not_scored' }, // teacher absent
-      { date: 'd', score: null, kind: 'not_scored' }, // rescheduled
-      held(3),
-    ]);
-    expect(avg).toBe(4);
-    expect(calculateMonthlyAverage([])).toBeNull();
-  });
-
-  it('rounds to 2 decimals before checking the tiers (3.995 → 4.00, no deduction)', () => {
-    const avg = calculateMonthlyAverage([held(4), held(3.99)]);
-    expect(avg).toBe(4);
-    expect(getDeductionTier(avg!).deductPKR).toBe(0);
-    expect(getDeductionTier(3.995).deductPKR).toBe(0);
-    expect(getDeductionTier(3.9949).deductPKR).toBe(500);
-  });
-
-  it('reports distance to the next worse tier and to the safe zone', () => {
-    expect(getDeductionTier(4.12)).toMatchObject({ nextTierAt: 4, pointsToNextTier: 0.12, pointsToSafe: 0, improveAt: null });
-    expect(getDeductionTier(4.0)).toMatchObject({ pointsToNextTier: 0, pointsToSafe: 0 });
-    expect(getDeductionTier(3.86)).toMatchObject({
-      deductPKR: 500,
-      nextTierAt: 3.5,
-      pointsToNextTier: 0.36,
-      pointsToSafe: 0.14,
-      improveAt: 4,
-      improveDeductPKR: 0,
-    });
-    expect(getDeductionTier(3.2)).toMatchObject({ pointsToNextTier: 0.2, pointsToSafe: 0.8, improveAt: 3.5, improveDeductPKR: 500 });
-    expect(getDeductionTier(2.1)).toMatchObject({ nextTierAt: null, pointsToNextTier: null, pointsToSafe: 1.9, improveAt: 2.5 });
-  });
-
-  it('counts leave days separately from the score', () => {
-    expect(getLeaveDeduction(2)).toEqual({ days: 2, deductPKR: 0, reassigned: false });
-    expect(getLeaveDeduction(4)).toEqual({ days: 4, deductPKR: 1000, reassigned: false });
-    expect(getLeaveDeduction(6).reassigned).toBe(true);
-  });
-
-  it("updates the live preview when today's provisional score changes", () => {
-    const s = { ...scenario('held-wrong-lesson'), month: [held(3.5)], leaveDaysThisMonth: 3 };
-    const before = monthToDate(s, calculateScore(s));
-    expect(before.average).toBe(3.93); // (3.5 + 4.35) / 2
-    expect(before.tier!.deductPKR).toBe(500);
-    expect(before.totalPKR).toBe(1000); // 500 score + 500 leave
-
-    const fixed: Edits = {
-      main: { unit: 3, from: 11, to: 12, unitReason: 'continued_previous', rangeReason: 'continued_previous' },
-    };
-    const after = monthToDate(s, calculateScore(s, fixed));
-    expect(after.average).toBe(4.13); // (3.5 + 4.75) / 2
-    expect(after.tier!.deductPKR).toBe(0);
-    expect(after.totalPKR).toBe(500); // leave only
-  });
-
-  it('leaves not-scored sessions out of the preview', () => {
-    const s = { ...scenario('held'), month: [held(3)] };
-    const r = calculateScore(s, { attendance: { value: 'rescheduled', reason: 'parent_reschedule' } });
-    expect(monthToDate(s, r).average).toBe(3);
-  });
-
-  it('puts each mock month preset in its tier', () => {
-    const expected = { safe: 0, 'tier-500': 500, 'tier-1000': 1000, 'tier-1500': 1500, 'tier-2000': 2000 } as const;
-    for (const [preset, pkr] of Object.entries(expected)) {
-      const s = buildScenario('held', NOW, preset as keyof typeof expected).session;
-      expect(monthToDate(s, calculateScore(s)).tier!.deductPKR, preset).toBe(pkr);
-    }
-  });
-
-  it('colours scores green at 4.00+, amber 3.00–3.99, red below 3.00', () => {
+describe('class score standing', () => {
+  it('uses the 4.00 / 3.00 thresholds for ring colour and label', () => {
+    expect(scoreStanding(5)).toEqual({ tone: 'success', label: 'Good standing' });
+    expect(scoreStanding(4)).toEqual({ tone: 'success', label: 'Good standing' });
+    expect(scoreStanding(3.99)).toEqual({ tone: 'warning', label: 'Needs improvement' });
+    expect(scoreStanding(3)).toEqual({ tone: 'warning', label: 'Needs improvement' });
+    expect(scoreStanding(2.99)).toEqual({ tone: 'danger', label: 'Below standard' });
+    expect(scoreStanding(null).tone).toBe('muted');
     expect(ringTone(4)).toBe('success');
-    expect(ringTone(3.99)).toBe('warning');
-    expect(ringTone(3)).toBe('warning');
     expect(ringTone(2.99)).toBe('danger');
-    expect(ringTone(null)).toBe('muted');
+  });
+
+  it('reads the thresholds from config', () => {
+    const cfg = { ...scoringConfig, ring: { green: 4.5, amber: 3.5 } };
+    expect(scoreStanding(4.2, cfg).label).toBe('Needs improvement');
+  });
+});
+
+describe('salary deduction bands', () => {
+  it('builds 5 rows from config, safest first', () => {
+    expect(salaryDeductionBands()).toEqual([
+      { label: '4.00 or above', from: 4, to: 5, deductPKR: 0 },
+      { label: 'Below 4', from: 3.5, to: 4, deductPKR: 500 },
+      { label: 'Below 3.5', from: 3, to: 3.5, deductPKR: 1000 },
+      { label: 'Below 3', from: 2.5, to: 3, deductPKR: 1500 },
+      { label: 'Below 2.5', from: 1, to: 2.5, deductPKR: 2000 },
+    ]);
   });
 });

@@ -1,25 +1,19 @@
 'use client';
 
 import { Icon } from '@/components/ui/Icon';
-import { biggestDrop, componentLabels, ringTone, type ComponentId } from '@/lib/report';
+import { biggestDrop, componentLabels, scoreStanding, type ComponentId } from '@/lib/report';
 import { ComponentBars } from './ComponentBars';
-import { MonthStatChips } from './MonthStatChips';
 import { useReport } from './ReportContext';
 import { ScoreRing } from './ScoreRing';
 
-const standing = {
-  success: { text: 'Good standing', cls: 'text-success' },
-  warning: { text: 'Below the 4.0 target', cls: 'text-warn-ink' },
-  danger: { text: 'Needs attention', cls: 'text-danger' },
-  muted: { text: 'Not scored', cls: 'text-muted' },
-};
+const toneText = { success: 'text-success', warning: 'text-warn-ink', danger: 'text-danger', muted: 'text-muted' };
 
-/** Score panel: ring, slim component rows, month stats and the biggest drop. */
+/** Class score panel: ring with status label, slim component rows and the biggest drop. */
 export function ScoreHero({ onExplain }: { onExplain: (component?: ComponentId) => void }) {
   const { score } = useReport();
   const drop = biggestDrop(score);
   const provisional = score.provisional && score.total !== null;
-  const tone = standing[ringTone(score.total)];
+  const standing = scoreStanding(score.total);
 
   return (
     <section aria-labelledby="score-heading" className="rounded-card border border-line bg-card shadow-card">
@@ -40,7 +34,7 @@ export function ScoreHero({ onExplain }: { onExplain: (component?: ComponentId) 
         <div className="flex items-center gap-4">
           <ScoreRing value={score.total} size={116} />
           <div className="min-w-0">
-            <p className={`text-sm font-semibold ${tone.cls}`}>{tone.text}</p>
+            <p className={`text-sm font-semibold ${toneText[standing.tone]}`}>{standing.label}</p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted">
               {provisional
                 ? 'Provisional. Final after a monitor checks your changes.'
@@ -78,10 +72,6 @@ export function ScoreHero({ onExplain }: { onExplain: (component?: ComponentId) 
             <Icon name="checkCircle" size={15} /> No deductions today.
           </p>
         ) : null}
-      </div>
-
-      <div className="border-t border-line px-5 py-1">
-        <MonthStatChips />
       </div>
     </section>
   );

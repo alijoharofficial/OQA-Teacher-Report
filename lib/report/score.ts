@@ -18,7 +18,6 @@ import type {
   Deduction,
   Disputes,
   Edits,
-  MonthEntry,
   ReportStatus,
   ScoreResult,
   Session,
@@ -331,141 +330,54 @@ export function biggestDrop(result: ScoreResult): { deduction: Deduction; compon
   return best ? { deduction: best.deduction, component: best.component } : null;
 }
 
-/* ---------- Monthly score and salary deduction ---------- */
+/* ---------- Class score standing and salary deduction display ---------- */
 
-/** Rounds half up to 2 decimals without float drift (3.995 → 4.00). */
-export function roundMonthly(n: number): number {
-  // Trim float noise first (3.9949999999999997 → 3.995), then round half up via exponent notation.
-  const clean = Number(n.toFixed(10));
-  return Number(`${Math.round(Number(`${clean}e2`))}e-2`);
-}
-
-/**
- * Monthly score: plain average of every scored class (equal weight).
- * Not-scored classes (teacher absent, rescheduled) are left out. Rounded to 2 decimals.
- */
-export function calculateMonthlyAverage(sessions: MonthEntry[]): number | null {
-  const scored = sessions.filter((e): e is MonthEntry & { score: number } => e.score !== null);
-  if (!scored.length) return null;
-  return roundMonthly(scored.reduce((sum, e) => sum + e.score, 0) / scored.length);
-}
-
-/** Month entries including today's provisional score. */
-export function monthWithToday(session: Session, result: ScoreResult): MonthEntry[] {
-  return [
-    ...session.month,
-    {
-      date: session.schedule.startAt.slice(0, 10),
-      score: result.total,
-      kind: result.total === null ? 'not_scored' : result.mode === 'held' ? 'held' : 'no_class',
-    },
-  ];
-}
-
-export interface DeductionTier {
-  /** Fixed amount taken from total monthly salary; 0 = no deduction. */
+export interface SalaryBand {
+  /** "4.00 or above", "Below 4", "Below 3.5", ... */
+  label: string;
+  /** Score range the band covers, for the colour scale. */
+  from: number;
+  to: number;
+  /** 0 = no deduction. */
   deductPKR: number;
-  /** "4.00 and above", "3.50–3.99", ..., "Below 2.50". */
-  tierLabel: string;
-  /** Threshold under which the next worse tier starts; null in the worst tier. */
-  nextTierAt: number | null;
-  nextTierDeductPKR: number | null;
-  /** How far the average is above the next worse tier; null in the worst tier. */
-  pointsToNextTier: number | null;
-  /** How much the average must rise to reach the no-deduction tier (0 if safe). */
-  pointsToSafe: number;
-  /** Average needed to move up one tier, and that tier's deduction; null when safe. */
-  improveAt: number | null;
-  improveDeductPKR: number | null;
 }
 
-type Tier = ScoringConfig['monthlyDeductionTiers'][number];
+const short = (n: number) => String(Number(n.toFixed(2)));
 
-/** Tiers from the safest threshold down (4.0, 3.5, 3.0, 2.5). */
-function sortedTiers(config: ScoringConfig): Tier[] {
-  return [...config.monthlyDeductionTiers].sort((a, b) => b.below - a.below);
-}
-
-/** Label for each band, safest first: "4.00 and above", "3.50–3.99", ..., "Below 2.50". */
-export function tierBands(config: ScoringConfig = scoringConfig): { label: string; from: number; to: number; deductPKR: number }[] {
-  const tiers = sortedTiers(config);
-  const safeAt = tiers[0]?.below ?? 0;
-  const bands = [{ label: `${safeAt.toFixed(2)} and above`, from: safeAt, to: 5, deductPKR: 0 }];
-  tiers.forEach((t, i) => {
-    const lower = tiers[i + 1]?.below;
-    bands.push({
-      label: lower === undefined ? `Below ${t.below.toFixed(2)}` : `${lower.toFixed(2)}–${(t.below - 0.01).toFixed(2)}`,
-      from: lower ?? 1,
+/** Rows for the "Salary deduction" table and scale, safest first, built from config. */
+export function salaryDeductionBands(config: ScoringConfig = scoringConfig): SalaryBand[] {
+  const tiers = [...config.salaryDeductionTiers].sort((a, b) => b.below - a.below);
+  const safeAt = tiers[0]?.below ?? config.componentMax;
+  return [
+    { label: `${safeAt.toFixed(2)} or above`, from: safeAt, to: config.componentMax, deductPKR: 0 },
+    ...tiers.map((t, i) => ({
+      label: `Below ${short(t.below)}`,
+      from: tiers[i + 1]?.below ?? config.componentMin,
       to: t.below,
       deductPKR: t.deductPKR,
-    });
-  });
-  return bands;
-}
-
-/** The one salary deduction for a monthly average (the lowest matching tier). */
-export function getDeductionTier(avg: number, config: ScoringConfig = scoringConfig): DeductionTier {
-  const value = roundMonthly(avg);
-  const tiers = sortedTiers(config);
-  const bands = tierBands(config);
-  let index = -1; // -1 = safe
-  tiers.forEach((t, i) => {
-    if (value < t.below) index = i;
-  });
-  const next = tiers[index + 1] ?? null;
-  const current = index >= 0 ? tiers[index]! : null;
-  const better = index >= 1 ? tiers[index - 1]! : null;
-  const safeAt = tiers[0]?.below ?? 0;
-  return {
-    deductPKR: current?.deductPKR ?? 0,
-    tierLabel: bands[index + 1]!.label,
-    nextTierAt: next?.below ?? null,
-    nextTierDeductPKR: next?.deductPKR ?? null,
-    pointsToNextTier: next ? roundMonthly(value - next.below) : null,
-    pointsToSafe: roundMonthly(Math.max(0, safeAt - value)),
-    improveAt: current?.below ?? null,
-    improveDeductPKR: current ? (better?.deductPKR ?? 0) : null,
-  };
-}
-
-export interface LeaveDeduction {
-  days: number;
-  deductPKR: number;
-  reassigned: boolean;
-}
-
-/** Leave days, counted separately: per day beyond the free days; reassignment above the limit. */
-export function getLeaveDeduction(days: number, config: ScoringConfig = scoringConfig): LeaveDeduction {
-  const l = config.leave;
-  return {
-    days,
-    deductPKR: Math.max(0, days - l.freeDays) * l.perDayPkr,
-    reassigned: days > l.reassignAfterDays,
-  };
-}
-
-export interface MonthToDate {
-  average: number | null;
-  tier: DeductionTier | null;
-  leave: LeaveDeduction;
-  /** Score deduction + leave deduction. */
-  totalPKR: number;
-}
-
-/** Month-to-date preview including today's provisional score. Recalculates with every edit. */
-export function monthToDate(session: Session, result: ScoreResult, config: ScoringConfig = scoringConfig): MonthToDate {
-  const average = calculateMonthlyAverage(monthWithToday(session, result));
-  const tier = average === null ? null : getDeductionTier(average, config);
-  const leave = getLeaveDeduction(session.leaveDaysThisMonth, config);
-  return { average, tier, leave, totalPKR: (tier?.deductPKR ?? 0) + leave.deductPKR };
+    })),
+  ];
 }
 
 export type Tone = 'success' | 'warning' | 'danger' | 'muted';
 
-/** Colour for the score ring, the monthly average and the component bars. */
+/** Colour for the class score ring and the component bars. */
 export function ringTone(score: number | null, config: ScoringConfig = scoringConfig): Tone {
   if (score === null) return 'muted';
   if (score >= config.ring.green) return 'success';
   if (score >= config.ring.amber) return 'warning';
   return 'danger';
+}
+
+export const standingLabels: Record<Tone, string> = {
+  success: 'Good standing',
+  warning: 'Needs improvement',
+  danger: 'Below standard',
+  muted: 'Not scored',
+};
+
+/** Ring colour and the label next to it for a class score. */
+export function scoreStanding(score: number | null, config: ScoringConfig = scoringConfig): { tone: Tone; label: string } {
+  const tone = ringTone(score, config);
+  return { tone, label: standingLabels[tone] };
 }

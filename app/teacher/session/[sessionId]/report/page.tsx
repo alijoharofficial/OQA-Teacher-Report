@@ -9,12 +9,11 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ sessionId: string }>;
-  searchParams: Promise<{ scenario?: string | string[]; month?: string | string[] }>;
+  searchParams: Promise<{ scenario?: string | string[] }>;
 }) {
   const { sessionId } = await params;
-  const { scenario, month } = await searchParams;
-  const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-  const data = await getSessionReport(sessionId, { scenario: first(scenario), month: first(month) });
+  const { scenario } = await searchParams;
+  const data = await getSessionReport(sessionId, { scenario: Array.isArray(scenario) ? scenario[0] : scenario });
   // key: a new scenario starts from a fresh report state.
-  return <ReportPage key={`${data.scenario}-${data.month}-${sessionId}`} data={data} />;
+  return <ReportPage key={`${data.scenario}-${sessionId}`} data={data} />;
 }

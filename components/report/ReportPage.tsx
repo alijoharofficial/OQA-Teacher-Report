@@ -34,15 +34,7 @@ type ModalState =
 const stagger = { show: { transition: { staggerChildren: 0.06 } } };
 const rise = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const } } };
 
-function ReportScreen({
-  serverNow,
-  scenario,
-  month,
-}: {
-  serverNow: string;
-  scenario: SessionReportPayload['scenario'];
-  month: SessionReportPayload['month'];
-}) {
+function ReportScreen({ serverNow, scenario }: { serverNow: string; scenario: SessionReportPayload['scenario'] }) {
   const { state, dispatch, missing, changes, readOnly } = useReport();
   const toast = useToast();
   const now = useServerNow(serverNow);
@@ -157,7 +149,7 @@ function ReportScreen({
         }}
       />
       <Celebration play={state.justSubmitted} />
-      <ScenarioSwitcher value={scenario} month={month} />
+      <ScenarioSwitcher value={scenario} />
     </>
   );
 }
@@ -167,7 +159,7 @@ export function ReportPage({ data }: { data: SessionReportPayload }) {
     <MotionConfig reducedMotion="user">
       <ToastProvider>
         <ReportProvider session={data.session} saved={data.saved}>
-          <ReportScreen serverNow={data.serverNow} scenario={data.scenario} month={data.month} />
+          <ReportScreen serverNow={data.serverNow} scenario={data.scenario} />
         </ReportProvider>
       </ToastProvider>
     </MotionConfig>

@@ -8,23 +8,18 @@ import { cn } from '@/lib/cn';
 import {
   componentHints,
   componentLabels,
-  deductionTone,
-  impactLine,
-  monthToDate,
-  monthlyRuleSentence,
-  ringTone,
   scoringConfig as c,
-  tierBands,
   type ComponentId,
 } from '@/lib/report';
 import { formatPkr, minuteLabel, signed } from '@/lib/report/time';
 import { useReport } from './ReportContext';
+import { RulesTable } from './RulesTable';
+import { SalaryDeductionCard, SalaryScale } from './SalaryDeduction';
 
 export type RulesTab = 'today' | 'rules' | 'monthly';
 
 function Receipt({ focus }: { focus?: ComponentId }) {
-  const { state, score } = useReport();
-  const impact = impactLine(monthToDate(state.session, score));
+  const { score } = useReport();
 
   useEffect(() => {
     if (!focus) return;
@@ -36,12 +31,7 @@ function Receipt({ focus }: { focus?: ComponentId }) {
   }, [focus]);
 
   if (!score.components.length)
-    return (
-      <div className="grid gap-3">
-        <p className="rounded-xl bg-soft p-4 text-sm">{score.notScoredReason}</p>
-        <p className="text-sm font-medium text-ink">{impact}</p>
-      </div>
-    );
+    return <p className="rounded-xl bg-soft p-4 text-sm">{score.notScoredReason}</p>;
 
   return (
     <div className="grid gap-3">
@@ -113,30 +103,8 @@ function Receipt({ focus }: { focus?: ComponentId }) {
         {score.provisional ? (
           <p className="mt-1 text-xs text-white/75">Provisional. Final after a monitor checks your changes.</p>
         ) : null}
-        <p className="mt-3 border-t border-white/15 pt-3 text-sm">{impact}</p>
       </div>
     </div>
-  );
-}
-
-function Table({ head, rows }: { head: [string, string]; rows: [ReactNode, ReactNode][] }) {
-  return (
-    <table className="w-full text-sm">
-      <thead>
-        <tr className="text-left text-xs text-muted">
-          <th className="py-1.5 font-medium">{head[0]}</th>
-          <th className="py-1.5 text-right font-medium">{head[1]}</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-line">
-        {rows.map(([a, b], i) => (
-          <tr key={i}>
-            <td className="py-1.5 pr-3">{a}</td>
-            <td className="py-1.5 text-right font-medium tabular-nums">{b}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }
 
@@ -152,7 +120,7 @@ function Rules() {
         {componentLabels[id]} <span className="text-xs font-normal text-muted">· {Math.round(w[id] * 100)}%</span>
       </p>
       <p className="mb-2 text-xs text-muted">{componentHints[id]}. Starts at 5, never below 1.</p>
-      <Table head={head} rows={rows} />
+      <RulesTable head={head} rows={rows} />
     </div>
   );
   return (
@@ -218,101 +186,15 @@ function Rules() {
   );
 }
 
-const bandColor = ['bg-success', 'bg-warn', 'bg-danger/55', 'bg-danger/75', 'bg-danger'];
-const toneText = { success: 'text-success', warning: 'text-warn-ink', danger: 'text-danger', muted: 'text-muted' };
-const pkr = (n: number) => (n ? `−${formatPkr(n)}` : 'No deduction');
-
 function Monthly() {
-  const { state, score } = useReport();
-  const mtd = monthToDate(state.session, score);
-  const avg = mtd.average;
-  const tier = mtd.tier;
-  const bands = tierBands(c);
-  const pos = (v: number) => `${((Math.min(5, Math.max(1, v)) - 1) / 4) * 100}%`;
-  const ticks = [1, ...bands.slice(1).map((b) => b.to), 5].sort((x, y) => x - y);
   const l = c.leave;
-  const leave = mtd.leave;
-
   return (
     <div className="grid gap-4">
-      <p className="rounded-xl bg-soft px-4 py-3 text-sm text-ink">{monthlyRuleSentence}</p>
-
-      <div className="rounded-xl border border-line p-4">
-        <p className="font-medium">Where you are this month</p>
-        <p className="text-sm text-muted">
-          Your average so far, including today:{' '}
-          <span className={cn('font-semibold', toneText[ringTone(avg)])}>{avg?.toFixed(2) ?? 'N/A'}</span>
-          {tier ? (
-            <>
-              {' · '}
-              <span className={cn('font-semibold', toneText[deductionTone(tier)])}>
-                {tier.deductPKR ? `−${formatPkr(tier.deductPKR)} from salary` : 'No deduction'}
-              </span>
-            </>
-          ) : null}
-        </p>
-        <div className="relative mt-9 pb-11" aria-hidden>
-          <div className="flex h-3 overflow-hidden rounded-full">
-            {[...bands].reverse().map((band, i, arr) => (
-              <span
-                key={band.label}
-                className={bandColor[arr.length - 1 - i]}
-                style={{ width: `${((band.to - band.from) / 4) * 100}%` }}
-              />
-            ))}
-          </div>
-          {avg !== null && tier ? (
-            <span className="absolute -top-8 -translate-x-1/2 whitespace-nowrap text-center" style={{ left: pos(avg) }}>
-              <span className="block rounded-md bg-ink px-1.5 py-0.5 text-xs font-semibold text-white">
-                You {avg.toFixed(2)} · {tier.deductPKR ? `−${formatPkr(tier.deductPKR)}` : 'no deduction'}
-              </span>
-              <span className="mx-auto block h-0 w-0 border-x-4 border-t-4 border-x-transparent border-t-ink" />
-            </span>
-          ) : null}
-          {ticks.map((v) => (
-            <span key={v} className="absolute top-5 -translate-x-1/2 text-[11px] tabular-nums text-muted" style={{ left: pos(v) }}>
-              {v.toFixed(1)}
-            </span>
-          ))}
-          {bands.map((band) => (
-            <span
-              key={band.label}
-              className="absolute top-9 -translate-x-1/2 whitespace-nowrap text-[10px] font-medium text-ink/70"
-              style={{ left: pos((band.from + band.to) / 2) }}
-            >
-              {band.deductPKR ? `−${new Intl.NumberFormat('en-US').format(band.deductPKR)}` : 'None'}
-            </span>
-          ))}
-        </div>
-        <p className="sr-only">
-          Scale from 1 to 5. Your monthly average is {avg?.toFixed(2)}, {tier?.deductPKR ? `a deduction of ${tier.deductPKR} PKR` : 'no deduction'}.
-        </p>
-      </div>
-
-      <div className="rounded-xl border border-line p-4">
-        <p className="mb-2 font-medium">Monthly score and salary deduction</p>
-        <Table
-          head={['Monthly average score', 'Deduction from total salary']}
-          rows={bands.map((band, i) => [
-            i === 0 || band.label.startsWith('Below') ? band.label : `Below ${band.to.toFixed(2)} (${band.label})`,
-            band.deductPKR ? (
-              `−${formatPkr(band.deductPKR)}`
-            ) : (
-              <span key="none" className="text-success">
-                No deduction
-              </span>
-            ),
-          ])}
-        />
-        <p className="mt-2 text-xs text-muted">
-          Every scored class counts equally, including classes where the student didn&apos;t join. Teacher absent and
-          rescheduled classes are not scored. Only one deduction applies; amounts don&apos;t add up.
-        </p>
-      </div>
-
+      <SalaryScale />
+      <SalaryDeductionCard />
       <div className="rounded-xl border border-line p-4">
         <p className="mb-2 font-medium">Leave days</p>
-        <Table
+        <RulesTable
           head={['Leave days this month', 'What happens']}
           rows={[
             [`Up to ${l.freeDays}`, 'Nothing'],
@@ -320,25 +202,6 @@ function Monthly() {
             [`More than ${l.reassignAfterDays}`, 'Students are reassigned'],
           ]}
         />
-        {leave.deductPKR > 0 || leave.reassigned ? (
-          <dl className="mt-3 grid gap-1 rounded-lg bg-soft px-3 py-2.5 text-sm tabular-nums">
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted">Score deduction</dt>
-              <dd>{pkr(tier?.deductPKR ?? 0)}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted">Leave deduction ({leave.days} days)</dt>
-              <dd>
-                {pkr(leave.deductPKR)}
-                {leave.reassigned ? ' + students reassigned' : ''}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-3 border-t border-line pt-1 font-semibold">
-              <dt>Total if the month ended now</dt>
-              <dd className="text-danger">−{formatPkr(mtd.totalPKR)}</dd>
-            </div>
-          </dl>
-        ) : null}
       </div>
     </div>
   );
