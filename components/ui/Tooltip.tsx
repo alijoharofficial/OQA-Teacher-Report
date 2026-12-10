@@ -1,11 +1,18 @@
 'use client';
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from '@/lib/cn';
 
+const GAP = 8; // space between trigger and bubble
+const EDGE = 8; // minimum space to the screen edge
+
 /**
- * Tooltip on hover, keyboard focus or tap. The trigger is a real button so it
- * is reachable by keyboard; the text is linked with aria-describedby.
+ * Tooltip / help popover on hover (mouse), keyboard focus or tap.
+ * The trigger is a real button, linked to the text with aria-describedby.
+ * The bubble is rendered at page level with fixed positioning, so no
+ * scrolling box, rounded card or animated row can clip or cover it.
+ * It flips below/above when there is no room and always stays on screen.
  */
 export function Tooltip({
   content,
@@ -21,32 +28,50 @@ export function Tooltip({
   /** Accessible name for the trigger when children are only an icon. */
   label?: string;
   className?: string;
+  /** Preferred side; flips when there is no room. */
   side?: 'top' | 'bottom';
-  /** Use 'end' for triggers near the right edge so the tip stays on screen. */
-  /** 'auto' picks start, center or end on open so the tip stays inside the screen. */
+  /** Preferred horizontal alignment to the trigger ('auto' = centred); always kept inside the screen. */
   align?: 'center' | 'start' | 'end' | 'auto';
   /** Help-text style: up to 280px wide, keeps line breaks, left-aligned. */
   wide?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  /** For align="auto": left offset (px) from the trigger that keeps the tip on screen. */
-  const [autoLeft, setAutoLeft] = useState<number | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const id = useId();
   const ref = useRef<HTMLSpanElement>(null);
   const bubble = useRef<HTMLSpanElement>(null);
 
+  const place = useCallback(() => {
+    const trigger = ref.current;
+    const tip = bubble.current;
+    if (!trigger || !tip) return;
+    const r = trigger.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight;
+    const w = tip.offsetWidth;
+    const h = tip.offsetHeight;
+
+    let left =
+      align === 'start' ? r.left : align === 'end' ? r.right - w : r.left + r.width / 2 - w / 2;
+    left = Math.min(Math.max(left, EDGE), Math.max(EDGE, vw - EDGE - w));
+
+    const above = r.top - GAP - h;
+    const below = r.bottom + GAP;
+    const fitsAbove = above >= EDGE;
+    const fitsBelow = below + h <= vh - EDGE;
+    const top = side === 'top' ? (fitsAbove || !fitsBelow ? above : below) : fitsBelow || !fitsAbove ? below : above;
+
+    setPos({ top, left });
+  }, [align, side]);
+
+  // Measure before paint so the bubble never flashes in the wrong place.
   useLayoutEffect(() => {
     if (!open) {
-      setAutoLeft(null);
+      setPos(null);
       return;
     }
-    if (align !== 'auto' || !ref.current) return;
-    const r = ref.current.getBoundingClientRect();
-    const w = Math.min(bubble.current?.offsetWidth || 280, window.innerWidth - 16);
-    const centred = r.left + r.width / 2 - w / 2;
-    const left = Math.min(Math.max(centred, 8), window.innerWidth - 8 - w);
-    setAutoLeft(left - r.left);
-  }, [open, align]);
+    place();
+  }, [open, place, content]);
 
   useEffect(() => {
     if (!open) return;
@@ -56,11 +81,15 @@ export function Tooltip({
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', esc);
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
     return () => {
       document.removeEventListener('pointerdown', close);
       document.removeEventListener('keydown', esc);
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
     };
-  }, [open]);
+  }, [open, place]);
 
   return (
     <span
@@ -82,28 +111,27 @@ export function Tooltip({
       >
         {children}
       </button>
-      <span
-        ref={bubble}
-        // Parked far left until measured, so it never widens the page (which would skew the measurement).
-        style={align === 'auto' ? { left: autoLeft ?? -10000 } : undefined}
-        id={id}
-        role="tooltip"
-        className={cn(
-          'pointer-events-none absolute z-40 w-max rounded-lg bg-ink px-2.5 py-1.5 text-xs font-normal leading-snug text-white shadow-pop',
-          wide ? 'max-w-[min(280px,calc(100vw-16px))] whitespace-pre-line py-2 text-left normal-case tracking-normal' : 'max-w-[16rem]',
-          side === 'top' ? 'bottom-full mb-2' : 'top-full mt-2',
-          align === 'auto'
-            ? null
-            : align === 'end'
-              ? 'right-0'
-              : align === 'start'
-                ? 'left-0'
-                : 'left-1/2 -translate-x-1/2',
-          open ? 'tooltip-in' : 'hidden',
-        )}
-      >
-        {content}
-      </span>
+      {open
+        ? createPortal(
+            <span
+              ref={bubble}
+              id={id}
+              role="tooltip"
+              // Off-screen until measured, so it never flashes or widens the page.
+              style={pos ? { top: pos.top, left: pos.left } : { top: 0, left: -10000 }}
+              className={cn(
+                'pointer-events-none fixed z-[70] w-max rounded-lg bg-ink px-2.5 py-1.5 text-xs font-normal leading-snug text-white shadow-pop',
+                wide
+                  ? 'max-w-[min(280px,calc(100vw-16px))] whitespace-pre-line py-2 text-left normal-case tracking-normal'
+                  : 'max-w-[16rem]',
+                pos ? 'tooltip-in' : 'invisible',
+              )}
+            >
+              {content}
+            </span>,
+            document.body,
+          )
+        : null}
     </span>
   );
 }
