@@ -40,6 +40,8 @@ export const scoringConfig = {
     silencePenalty: 0.5,
     silenceLongMin: 6,
     silenceLongPenalty: 1.5,
+    /** A reply slower than this counts as a slow reply. */
+    slowReplySeconds: 10,
     slowRepliesFree: 2,
     slowReplyPenalty: 0.25,
     bookShownMinShare: 0.5,
@@ -70,6 +72,8 @@ export const scoringConfig = {
     connectionRedPoorMin: 3,
     connectionRedDrops: 3,
     connectionRedPenalty: 0.5,
+    /** Applied later by an admin for a problem a monitor confirms (shown in help text only). */
+    monitorConfirmedPenalty: 1,
   },
 
   report: {

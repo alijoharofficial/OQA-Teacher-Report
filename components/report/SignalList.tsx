@@ -4,7 +4,8 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { Chip } from '@/components/ui/Chip';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
-import { componentLabels, deriveSignals, scoringConfig, type SignalId } from '@/lib/report';
+import { InfoTip } from '@/components/ui/InfoTip';
+import { componentLabels, deriveSignals, helpTexts, scoringConfig, type SignalId } from '@/lib/report';
 import { signed } from '@/lib/report/time';
 import { SectionHeading } from './Card';
 import { useReport } from './ReportContext';
@@ -94,6 +95,9 @@ function SignalRow({ row, index, onDispute }: { row: SignalRowData; index: numbe
             This isn&apos;t right
           </button>
         ) : null}
+        {row.disputable && !row.disputed && !readOnly ? (
+          <InfoTip topic="This isn't right" label="What does “This isn't right” do?" text={helpTexts.features.dispute} />
+        ) : null}
       </span>
     </motion.li>
   );
@@ -109,6 +113,7 @@ export function SignalList({ onDispute }: { onDispute: (row: SignalRowData) => v
       <SectionHeading
         id="signals-heading"
         title="What the system noticed"
+        help={{ topic: 'What the system noticed', text: helpTexts.features.systemNoticed }}
         subtitle="Biggest impact first. If something is wrong, tell us. Deductions stay until a monitor decides."
         meta={
           rows.length ? (

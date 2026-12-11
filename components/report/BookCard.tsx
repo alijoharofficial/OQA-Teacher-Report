@@ -3,11 +3,13 @@
 import { Chip } from '@/components/ui/Chip';
 import { Select, Stepper, Toggle } from '@/components/ui/Field';
 import { Icon } from '@/components/ui/Icon';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { Tooltip } from '@/components/ui/Tooltip';
 import {
   addonTaught,
   books,
   findUnit,
+  helpTexts,
   lessonReasonLabels,
   resolveBook,
   scoringConfig,
@@ -77,12 +79,13 @@ export function BookCard({ which }: { which: BookWhich }) {
     <section className="flex flex-col rounded-card border border-line bg-card shadow-card">
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pt-4 sm:px-5">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+          <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
             {which === 'main' ? 'Main book' : 'Add-on book'}
+            <InfoTip topic={which === 'main' ? 'Main book' : 'Add-on book'} text={helpTexts.features.book} />
           </p>
           <h3 className="flex items-center gap-1.5 truncate font-serif text-base font-semibold text-ink">
             {def.title}
-            <Tooltip label="Book is locked" content="Set by your student's study plan">
+            <Tooltip wide align="auto" label="Book is locked" content={helpTexts.features.lock}>
               <Icon name="lock" size={13} className="text-locked" />
             </Tooltip>
           </h3>
@@ -187,6 +190,7 @@ export function BookCard({ which }: { which: BookWhich }) {
               <EditableField
                 id={`${which}-stopped`}
                 label="Stopped at"
+                help={{ topic: 'Stopped at', text: helpTexts.features.stoppedAt }}
                 state={r.stoppedEdited ? 'edited' : 'auto'}
                 systemText={String(sys.stoppedAt)}
                 onUndo={() => undo('stoppedAt')}

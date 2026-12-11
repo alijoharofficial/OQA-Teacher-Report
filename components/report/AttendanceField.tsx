@@ -8,6 +8,7 @@ import {
   attendanceLabels,
   attendanceOptions,
   attendanceReasonLabels,
+  helpTexts,
   otherTextMax,
   type AttendanceReason,
   type AttendanceStatus,
@@ -32,6 +33,7 @@ export function AttendanceField() {
     <EditableField
       id="attendance"
       label="Attendance status"
+      help={{ topic: 'Attendance', text: helpTexts.features.attendance }}
       state={edited ? 'edited' : 'auto'}
       systemText={attendanceLabels[auto]}
       onUndo={() => {

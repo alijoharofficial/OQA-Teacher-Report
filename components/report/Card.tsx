@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { cn } from '@/lib/cn';
 
 export function Card({
@@ -36,18 +37,24 @@ export function SectionHeading({
   title,
   subtitle,
   meta,
+  help,
 }: {
   id: string;
   title: ReactNode;
+  /** Optional ⓘ after the title. */
+  help?: { topic: string; text: string };
   subtitle?: ReactNode;
   meta?: ReactNode;
 }) {
   return (
     <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
       <div>
-        <h2 id={id} className="font-serif text-xl font-semibold leading-tight text-ink">
-          {title}
-        </h2>
+        <div className="flex items-center gap-1.5">
+          <h2 id={id} className="font-serif text-xl font-semibold leading-tight text-ink">
+            {title}
+          </h2>
+          {help ? <InfoTip topic={help.topic} text={help.text} /> : null}
+        </div>
         {subtitle ? <p className="mt-0.5 text-sm text-muted">{subtitle}</p> : null}
       </div>
       {meta ? <div className="text-sm">{meta}</div> : null}

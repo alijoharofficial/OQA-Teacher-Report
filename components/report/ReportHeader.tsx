@@ -3,7 +3,8 @@
 import { Button } from '@/components/ui/Button';
 import { Chip, type ChipTone } from '@/components/ui/Chip';
 import { Icon } from '@/components/ui/Icon';
-import { statusLabels, type ReportStatus } from '@/lib/report';
+import { InfoTip } from '@/components/ui/InfoTip';
+import { helpTexts, statusLabels, type ReportStatus } from '@/lib/report';
 import { clockRange, dayLabel } from '@/lib/report/time';
 import { DeadlineChip } from './DeadlineChip';
 import { useReport } from './ReportContext';
@@ -54,6 +55,7 @@ export function ReportHeader({ now, actions }: { now: number; actions: HeaderAct
             <Button variant="secondary" onClick={actions.onConcern}>
               <Icon name="flag" size={16} /> Raise concern
             </Button>
+            <InfoTip topic="Raise concern" side="bottom" text={helpTexts.features.raiseConcern} />
             {!readOnly ? (
               <Button variant="primary" onClick={actions.onSubmit}>
                 <Icon name="send" size={16} /> Submit report
@@ -66,7 +68,12 @@ export function ReportHeader({ now, actions }: { now: number; actions: HeaderAct
           <Chip tone={statusTone[status]} icon={readOnly ? 'lock' : 'pencil'}>
             {statusLabels[status]}
           </Chip>
-          {!readOnly ? <DeadlineChip deadlineAt={session.deadlineAt} now={now} /> : null}
+          {!readOnly ? (
+            <span className="inline-flex items-center gap-1">
+              <DeadlineChip deadlineAt={session.deadlineAt} now={now} />
+              <InfoTip topic="the submit deadline" side="bottom" text={helpTexts.features.deadline} />
+            </span>
+          ) : null}
           {concerns.length ? (
             <Chip tone="accent" icon="flag">
               {concerns.length} concern{concerns.length > 1 ? 's' : ''} raised
@@ -83,7 +90,8 @@ export function MobileActionBar({ actions }: { actions: HeaderActions }) {
   const { readOnly } = useReport();
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:hidden">
-      <div className="flex gap-2">
+      <div className="flex items-center gap-2">
+        <InfoTip topic="Raise concern" text={helpTexts.features.raiseConcern} />
         <Button variant="secondary" className="flex-1 justify-center" onClick={actions.onConcern}>
           <Icon name="flag" size={16} /> Raise concern
         </Button>

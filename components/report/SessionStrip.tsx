@@ -4,19 +4,33 @@ import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { cn } from '@/lib/cn';
-import { classMinutes, firstJoin, gaps, lastLeave, type Span } from '@/lib/report';
+import { InfoTip } from '@/components/ui/InfoTip';
+import { classMinutes, firstJoin, gaps, helpTexts, lastLeave, type Span } from '@/lib/report';
 import { clockAt } from '@/lib/report/time';
 import { AttendanceField } from './AttendanceField';
 import { useReport } from './ReportContext';
 
-function Fact({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'danger' | 'success' }) {
+function Fact({
+  label,
+  value,
+  hint,
+  tone,
+  help,
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: ReactNode;
+  tone?: 'danger' | 'success';
+  help?: string;
+}) {
   return (
     <div className="min-w-0 px-4 py-3 lg:border-l lg:border-line">
       <dt className="flex items-center gap-1 text-xs text-muted">
-        <Tooltip align="start" label={`${label} is locked`} content="Recorded by the class system">
+        <Tooltip wide align="auto" label={`${label} is locked`} content={helpTexts.features.lock}>
           <Icon name="lock" size={11} className="text-locked" />
         </Tooltip>
         {label}
+        {help ? <InfoTip topic={label} text={help} /> : null}
       </dt>
       <dd className="mt-1 text-sm font-semibold tabular-nums text-ink">{value}</dd>
       {hint ? (
@@ -67,6 +81,7 @@ export function SessionStrip() {
         />
         <Fact
           label="Class paid"
+          help={helpTexts.features.classPaid}
           hint={score.paid ? s.paidReason.replace(/, so it is (still )?paid\.$/, '.') : score.notScoredReason ? 'See score panel' : undefined}
           value={
             <span className={cn('inline-flex items-center gap-1', score.paid ? 'text-success' : 'text-danger')}>
